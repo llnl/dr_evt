@@ -73,10 +73,10 @@ def run_case(directory, jobs, capacity, enabled=True, batch_main_dispatch=False,
     # Slurm always saves its state. Benchmark mode keeps it in memory so the
     # saves cost no disk writes; validation keeps it with the run for inspection.
     if benchmark and Path('/dev/shm').is_dir():
-        state = Path(tempfile.mkdtemp(prefix='dr-evt-slurm-state-', dir='/dev/shm'))
+        state_dir = Path(tempfile.mkdtemp(prefix='dr-evt-slurm-state-', dir='/dev/shm'))
     else:
-        state = directory / 'state'
-        state.mkdir()
+        state_dir = directory / 'state'
+        state_dir.mkdir()
     clock_file = directory / 'clock.bin'
     clock_file.write_bytes(struct.pack('qQI', origin - 120, 0, 0) + bytes(20))
     params = ('sched_min_interval=0,batch_sched_delay=0,sched_interval=60,'
@@ -105,7 +105,7 @@ SlurmUser=root
 AuthType=auth/none
 CredType=cred/none
 PluginDir={EVENT}:{PREFIX}/lib/slurm
-StateSaveLocation={state}
+StateSaveLocation={state_dir}
 SlurmctldPidFile={directory}/slurmctld.pid
 SlurmctldLogFile={directory}/controller.log
 {logging}SchedulerType=sched/backfill
@@ -353,7 +353,7 @@ PartitionName=pbatch Nodes=ALL Default=YES MaxTime=INFINITE State=UP OverSubscri
             report['different_start_times'] = sum(start != row['start'] for (start, _), row in zip(dr, native))
             report['different_jobs'] = sum([start, end] != [row['start'], row['end']]
                                            for (start, end), row in zip(dr, native))
-            report['state_save_location'] = str(state)
+            report['state_save_location'] = str(state_dir)
             (directory / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
             print(directory.name, 'benchmark slurm', round(native_elapsed, 3), 'seconds, dr_evt',
                   round(dr_elapsed, 4), 'seconds, different jobs', report['different_jobs'], flush=True)
@@ -463,8 +463,8 @@ PartitionName=pbatch Nodes=ALL Default=YES MaxTime=INFINITE State=UP OverSubscri
             daemon.wait()
         log.close()
         client_log.close()
-        if benchmark and state.parent == Path('/dev/shm'):
-            shutil.rmtree(state, ignore_errors=True)
+        if benchmark and state_dir.parent == Path('/dev/shm'):
+            shutil.rmtree(state_dir, ignore_errors=True)
 
 
 def main():

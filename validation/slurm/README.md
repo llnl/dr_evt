@@ -85,7 +85,10 @@ python3 path/to/case/plot.py path/to/case/plot-input.json
 Benchmark runs time native Slurm without validation output, then the plain
 DR_EVT simulator with the same settings. Run each case several times with
 `event_trace.py --benchmark`; [Correctness checks and benchmarks](../BENCHMARKING.md)
-lists what is turned off and gives the commands.
+lists what is turned off and gives the commands. Read its
+[Slurm notes](../BENCHMARKING.md#interpreting-slurm-results) before reporting
+results: most native Slurm time is the harness's settling wait, and capacity
+runs differ from DR_EVT on 0 or 2 jobs depending on native thread order.
 
 ## History
 

@@ -86,3 +86,54 @@ For each case it uses benchmark reports when any exist, and correctness
 reports otherwise. Each line shows the native time and DR_EVT time with their
 sources and the schedule differences. Optional `run OUT --runs N` reruns the
 saved DR_EVT commands N times for more DR_EVT samples.
+
+## Provisional results
+
+These results are from a MacBook running the validation images in Docker, not
+from the target platform, Dane. They will be replaced by Dane results. Each
+row is a benchmark run of the 2,000-job Lassen workload; DR_EVT is one plain
+simulator run per native run.
+
+| Case | Native | DR_EVT | Speedup | Jobs differing, DR_EVT vs native |
+|---|---:|---:|---:|---:|
+| Slurm capacity, run 1 | 418.3 s | 0.0723 s | 5,786× | 0 |
+| Slurm capacity, run 2 | 417.8 s | 0.0730 s | 5,723× | 2 |
+| Slurm placement | 434.8 s | 0.1915 s | 2,271× | 0 |
+| OpenPBS capacity | 221.8 s | 0.2646 s | 838× | 0 |
+| OpenPBS placement | 191.9 s | 4.6791 s | 41× | 0 |
+
+Every native schedule matched the published native schedule except Slurm
+capacity run 1, which differs on the two jobs described below. The OpenPBS
+placement run also matched every published vnode list. Earlier correctness runs
+on the same MacBook took 312.4 s for OpenPBS capacity and 288.4 s for OpenPBS
+placement; benchmark mode was 29% and 33% faster, mostly from dropping the
+routine scheduler log and event records.
+
+## Interpreting Slurm results
+
+**Most of the native Slurm time is harness waiting.** At every step, the
+harness reads native state every 10 ms until it has settled (see
+[virtual time](slurm/VIRTUAL_TIME.md)). That takes at least 40 ms per step. The
+MacBook runs had 7,527 capacity steps and 7,312 placement steps, so at least
+301 s and 292 s of the native times above, about 70%, were this settling wait
+rather than Slurm scheduling. Benchmark mode removes Slurm's validation output
+but not this wait, so native Slurm times overstate Slurm's scheduling cost and
+Slurm speedups overstate DR_EVT's advantage. OpenPBS has no such wait: its
+driver calls the scheduler directly in one process.
+
+**Slurm capacity is not fully reproducible.** After each step is released,
+Slurm's main scheduler and its backfill thread can run in either order; the
+operating system's thread scheduling decides. For capacity, this changes jobs
+560 and 614, which start either at the published time or one backfill interval
+(30 s) later, so a run differs from DR_EVT on 0 or 2 jobs. The published
+comparison reports the 2-job outcome. All other jobs are identical in every
+run. Slurm placement, OpenPBS, and DR_EVT schedules were identical in every
+run. Report Slurm capacity differences per run, not as a single fixed number.
+
+## Data produced per run
+
+To be measured on Dane for each mode, with `du -sh` on each case folder
+(`/data/<case>-<n>/lassen-*`). In correctness runs, the largest outputs are
+Slurm's per-step state file (`snapshots.jsonl`), OpenPBS's scheduler log
+(`native.log`), and, for placement, the DR_EVT test driver's snapshots
+(`stdout.jsonl`).
