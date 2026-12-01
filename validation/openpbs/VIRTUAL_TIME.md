@@ -46,13 +46,17 @@ walltime, so an early completion triggers replanning at that completion.
 
 ## Where real time goes
 
-One local Docker run of the 2,000-job workload took 2,836 scheduling cycles in
-312 seconds for capacity (about 110 ms per cycle) and 2,853 cycles in 288 seconds
-for placement. Each cycle queries the emulated server, rebuilds the scheduler's
+One local Docker correctness run of the 2,000-job workload took 2,836
+scheduling cycles in 312 seconds for capacity (about 110 ms per cycle) and 2,853
+cycles in 288 seconds for placement. Each cycle queries the emulated server, rebuilds the scheduler's
 view of the queue and 756 vnodes, and computes its forecasts.
 
-Each report's `openpbs_wall_seconds` covers the whole driver process, including
-startup, input, and schedule and event output. It is not a measure of
+Correctness runs also write an event record of every start, completion, and
+forecast, and the scheduler log at its default level. Benchmark runs
+(`--benchmark`) turn those off and set the scheduler's `log_events` to errors
+only; see [Correctness checks and benchmarks](../BENCHMARKING.md). In both
+modes, each report's `openpbs_wall_seconds` covers the whole driver process,
+including startup, input, and schedule output. It is not a measure of
 scheduling time alone.
 
 ## Sources

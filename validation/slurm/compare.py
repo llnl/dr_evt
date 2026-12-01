@@ -159,6 +159,23 @@ SimStats={directory}/sim-stats.txt
     return [schedule[i] for i in range(len(jobs))], time.monotonic() - started
 
 
+def dr_evt_command(binary, trace, job_count, outfile, resources, capacity, interval,
+                   reservations, depth, resolution, horizon, diagnostic_no_reservations=False):
+    """Return the DR_EVT simulator command matching the native Slurm settings."""
+    command = [str(binary), str(trace), '--total_nodes', str(capacity),
+               '--trace_format', 'simple', '--timestamp_format', 'epoch', '--run_time_mode', 'actual',
+               '--priority_policy', 'fcfs', '--queue_impl', 'circular', '--backfill_policy', 'hybrid',
+               '--dispatch_interval', '0',
+               '--reservation_depth', str(reservations), '--backfill_interval', str(interval),
+               '--backfill_queue_depth', str(depth), '--planning_time_resolution', str(resolution),
+               '--planning_horizon', str(horizon), '--msec_output',
+               '--max_jobs', str(job_count), '--outfile', str(outfile),
+               '--resource_trace', str(resources)]
+    if diagnostic_no_reservations:
+        command.append('--diagnostic_no_reservations')
+    return command
+
+
 def run_dr_evt(directory, jobs, binary, capacity, interval, reservations, depth, resolution, horizon,
                diagnostic_no_reservations=False):
     directory.mkdir(parents=True, exist_ok=False)
@@ -166,17 +183,9 @@ def run_dr_evt(directory, jobs, binary, capacity, interval, reservations, depth,
         writer = csv.writer(stream)
         writer.writerow(['job_submit_time', 'num_nodes', 'time_limit', 'duration'])
         writer.writerows(jobs)
-    command = [str(binary), str(directory / 'jobs.csv'), '--total_nodes', str(capacity),
-               '--trace_format', 'simple', '--timestamp_format', 'epoch', '--run_time_mode', 'actual',
-               '--priority_policy', 'fcfs', '--queue_impl', 'circular', '--backfill_policy', 'hybrid',
-               '--dispatch_interval', '0',
-               '--reservation_depth', str(reservations), '--backfill_interval', str(interval),
-               '--backfill_queue_depth', str(depth), '--planning_time_resolution', str(resolution),
-               '--planning_horizon', str(horizon), '--msec_output',
-               '--max_jobs', str(len(jobs)), '--outfile', str(directory / 'schedule.csv'),
-               '--resource_trace', str(directory / 'resources.csv')]
-    if diagnostic_no_reservations:
-        command.append('--diagnostic_no_reservations')
+    command = dr_evt_command(binary, directory / 'jobs.csv', len(jobs), directory / 'schedule.csv',
+                             directory / 'resources.csv', capacity, interval, reservations, depth,
+                             resolution, horizon, diagnostic_no_reservations)
     (directory / 'command.json').write_text(json.dumps(command, indent=2) + '\n')
     started = time.monotonic()
     with (directory / 'stdout.log').open('w') as log:

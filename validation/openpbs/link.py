@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import shlex
 import subprocess
@@ -10,7 +11,10 @@ import tarfile
 import xml.etree.ElementTree as ET
 
 source, build = map(Path, sys.argv[1:])
-adapter = Path('/dr_evt_source/validation/openpbs/reference.cpp')
+# DR_EVT_SOURCE_ROOT selects the checkout whose adapter is linked, as in the
+# Slurm build scripts; the pinned OpenPBS source stays under /dr_evt_source.
+adapter = (Path(os.environ.get('DR_EVT_SOURCE_ROOT', '/dr_evt_source')) /
+           'validation/openpbs/reference.cpp')
 scheduler = build / 'src/scheduler'
 archive = subprocess.check_output(['git', '-c', 'safe.directory=/dr_evt_source/external/openpbs',
                                    '-C', '/dr_evt_source/external/openpbs', 'archive', source.name,

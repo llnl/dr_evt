@@ -50,6 +50,7 @@ static long epoch = 1700000000; ///< Absolute origin for relative input times.
 static long capacity;           ///< Total server-wide capacity.
 static int protection;          ///< Native backfill protection depth.
 static bool placement_mode;     ///< Select shared exact-node resources.
+static bool benchmark_mode; ///< Skip validation output and live overlap checks.
 static std::ofstream
     events; ///< Launch, completion, forecast, and capacity log.
 
@@ -273,6 +274,10 @@ extern "C" batch_status *__wrap_pbs_statresv(int, const char *, attrl *,
 extern "C" batch_status *__wrap_pbs_statsched(int, attrl *, const char *) {
   auto *s = object("default");
   attr(s, ATTR_opt_backfill_fuzzy, "off");
+  // Benchmark mode sets the scheduler's log_events attribute, as an
+  // administrator would with qmgr, so the native log records errors only.
+  if (benchmark_mode)
+    attr(s, ATTR_logevents, std::to_string(PBSEVENT_ERROR));
   return s;
 }
 /** @brief Supply native resource definitions plus job-wide consumable capacity.
@@ -317,18 +322,23 @@ extern "C" int __wrap_pbs_asyrunjob(int, const char *id, const char *exec,
         if (ids.size() != static_cast<size_t>(job.units) ||
             (!ids.empty() && ids.back() >= capacity))
           throw std::runtime_error("native launch has invalid physical vnode count");
-        for (const auto &other : jobs)
-          if (&other != &job && running(other))
-            for (auto node : ids)
-              if (owns_vnode(other.assignment, physical_vnode(node)))
-                throw std::runtime_error("native launch overlaps a live allocation");
+        // Benchmark mode leaves overlap detection to compare.py's audit of the
+        // final schedule.
+        if (!benchmark_mode)
+          for (const auto &other : jobs)
+            if (&other != &job && running(other))
+              for (auto node : ids)
+                if (owns_vnode(other.assignment, physical_vnode(node)))
+                  throw std::runtime_error(
+                      "native launch overlaps a live allocation");
       } else if (job.assignment != "(" + vnode(job) + ":ncpus=1)") {
         throw std::runtime_error(
             "native launch did not use its private vnode: " + job.assignment);
       }
       job.start = now - epoch;
-      events << "start," << now - epoch << ',' << job.id << ',' << allocated()
-             << '\n';
+      if (!benchmark_mode)
+        events << "start," << now - epoch << ',' << job.id << ','
+               << allocated() << '\n';
       return 0;
     }
   throw std::runtime_error("unknown native launch");
@@ -343,7 +353,7 @@ extern "C" int __wrap_pbs_asyalterjob(int, const char *id, attrl *attrs,
                                       const char *) {
   for (auto *a = attrs; a; a = a->next)
     if (std::string(a->name) == ATTR_estimated && a->resource &&
-        std::string(a->resource) == "start_time")
+        std::string(a->resource) == "start_time" && !benchmark_mode)
       events << "plan," << now - epoch << ',' << id << ','
              << atol(a->value) - epoch << '\n';
   return 0;
@@ -358,9 +368,13 @@ extern "C" int __wrap__Z19get_sched_cmd_noblkiP9sched_cmd(int, sched_cmd *) {
 /**
  * @brief Replay arrivals and actual completions through native scheduling
  * cycles.
- * @param argc Must be seven, including the executable name.
+ * @param argc Seven, or eight with the benchmark argument, including the
+ *             executable name.
  * @param argv Executable, input CSV, total capacity, protection depth, schedule
- *             output CSV, event output CSV, and capacity|placement mode.
+ *             output CSV, event output CSV, capacity|placement mode, and
+ *             optionally `benchmark`. Benchmark mode writes no event CSV, sets
+ *             the scheduler's log_events to errors only, and skips the live
+ *             allocation-overlap check; the schedule CSV is still written.
  * @return Zero after all jobs complete; one after a reported validation error.
  *
  * All arrivals and completions at one timestamp precede its scheduling cycle.
@@ -369,9 +383,10 @@ extern "C" int __wrap__Z19get_sched_cmd_noblkiP9sched_cmd(int, sched_cmd *) {
  */
 int main(int argc, char **argv) {
   try {
-    if (argc != 7)
-      throw std::runtime_error(
-          "usage: reference input capacity R output events capacity|placement");
+    if (argc != 7 && !(argc == 8 && std::string(argv[7]) == "benchmark"))
+      throw std::runtime_error("usage: reference input capacity R output events "
+                               "capacity|placement [benchmark]");
+    benchmark_mode = argc == 8;
     capacity = std::stol(argv[2]);
     protection = std::stoi(argv[3]);
     const std::string resource_model = argv[6];
@@ -396,7 +411,8 @@ int main(int argc, char **argv) {
     }
     if (jobs.empty())
       throw std::runtime_error("empty input");
-    events.open(argv[5]);
+    if (!benchmark_mode)
+      events.open(argv[5]);
     set_msgdaemonname(const_cast<char *>("openpbs-validation"));
     char directory[4096];
     if (!getcwd(directory, sizeof(directory)))
@@ -404,7 +420,7 @@ int main(int argc, char **argv) {
     std::string logfile = std::string(directory) + "/native.log";
     if (log_open(const_cast<char *>(logfile.c_str()), directory))
       throw std::runtime_error("native log_open failed");
-    log_event_mask = new long(SCHED_LOG_DFLT);
+    log_event_mask = new long(benchmark_mode ? PBSEVENT_ERROR : SCHED_LOG_DFLT);
     pbs_conf.pbs_exec_path = strdup("/usr");
     pbs_conf.pbs_home_path = strdup(".");
     dflt_sched = 1;
@@ -420,8 +436,9 @@ int main(int argc, char **argv) {
         if (running(job) && epoch + job.start + job.duration == now) {
           job.done = true;
           ++completed;
-          events << "end," << now - epoch << ',' << job.id << ',' << allocated()
-                 << '\n';
+          if (!benchmark_mode)
+            events << "end," << now - epoch << ',' << job.id << ','
+                   << allocated() << '\n';
         }
         if (job.submit + epoch == now)
           arrivals = true;
@@ -437,7 +454,8 @@ int main(int argc, char **argv) {
       int rc = active ? scheduling_cycle(1, &command) : 0;
       if (rc == -1)
         throw std::runtime_error("native scheduling cycle failed");
-      events << "snapshot," << now - epoch << ",0," << allocated() << '\n';
+      if (!benchmark_mode)
+        events << "snapshot," << now - epoch << ",0," << allocated() << '\n';
       // Recompute after launches; execution ends at actual duration, while
       // native calendars predict release from requested walltime.
       long next = std::numeric_limits<long>::max();

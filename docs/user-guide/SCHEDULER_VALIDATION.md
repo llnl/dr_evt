@@ -81,6 +81,12 @@ as startup, RPCs, synchronization, and resource snapshots. The ratios compare
 these measured processes; they do not isolate scheduling-algorithm performance.
 Each scheduler subpage describes its timing scope.
 
+These native times come from correctness runs, which also write validation
+output: Slurm's per-step state and debug log, and OpenPBS's event records and
+default scheduler log. The Slurm and OpenPBS harnesses now have a separate
+benchmark mode that times scheduling without that output; see
+[Correctness checks and benchmarks](https://github.com/LLNL/dr_evt/blob/main/validation/BENCHMARKING.md).
+
 The [measurement evidence](../_static/scheduler-validation/performance/README.txt)
 provides all DR_EVT runs, native hybrid timing, benchmark inputs, build details,
 and reproduction commands. Every repeated DR_EVT schedule matches the

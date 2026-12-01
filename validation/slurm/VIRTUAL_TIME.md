@@ -59,15 +59,20 @@ with every run.
 
 ## Where real time goes
 
-One local Docker run of the 2,000-job capacity case took 7,527 steps to cover
-40.6 hours of virtual time, in 425 seconds of real time: about 56 ms per step.
+One local Docker correctness run of the 2,000-job capacity case took 7,527
+steps to cover 40.6 hours of virtual time, in 425 seconds of real time: about
+56 ms per step.
 That time is spent on:
 
 - RPC round trips to `slurmctld` for each event, snapshot, and acknowledgement;
 - the settling check, which takes at least 40 ms per step; and
 - native main dispatch and backfill.
 
-Each report's `slurm_metrics.process_elapsed_seconds` covers the whole replay,
+Correctness runs also write each step's state, a debug-level controller log,
+and a job completion log. Benchmark runs (`--benchmark`) turn those off and
+keep the controller's saved state in memory; see
+[Correctness checks and benchmarks](../BENCHMARKING.md). In both modes, each
+report's `slurm_metrics.process_elapsed_seconds` covers the whole replay,
 including controller startup and node registration. It is not a measure of
 scheduling time alone.
 

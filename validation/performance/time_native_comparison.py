@@ -1,195 +1,161 @@
-"""Time DR_EVT against completed native Slurm and OpenPBS comparison runs.
+"""Summarize native Slurm and OpenPBS comparison runs, or time DR_EVT again.
 
-Two steps, both reading OUT/{slurm,openpbs}-{capacity,placement}-*/:
+The native harnesses have two modes. Correctness runs record audits,
+snapshots, node identities, and a DR_EVT comparison; their placement DR_EVT
+time comes from a test driver that also writes reservation snapshots.
+Benchmark runs (``--benchmark``) time native scheduling without that output,
+then time the plain DR_EVT simulator once with the same settings, writing only
+its schedule. Reports record their mode.
 
-``run`` times the DR_EVT simulator on the same workload and settings as the
-native runs, with one untimed warmup and N timed runs per case, and writes
-OUT/dr_evt-timing.json. It does not read native times.
+``summarize OUT`` runs nothing. For each case under
+OUT/{slurm,openpbs}-{capacity,placement}-*/ it uses benchmark reports when any
+exist, and correctness reports otherwise, and prints native and DR_EVT times
+with their sources. If OUT/dr_evt-timing.json exists, its DR_EVT times replace
+the reports' for that case. It writes OUT/summary.json.
 
-``summarize`` reads every completed report and prints one line per case with
-native and DR_EVT times; it runs nothing and writes OUT/summary.json. Each
-report records one DR_EVT time; for placement that time comes from the test
-driver, which also writes reservation snapshots. When OUT/dr_evt-timing.json
-exists, ``summarize`` uses its plain-simulator times instead. The ``dr_evt[...]``
-label shows the source: ``harness``, ``driver``, or ``simulator``.
-
-Capacity cases rerun the simulator command saved by the first completed run;
-each output must match the saved schedule byte for byte. The harnesses ran
-placement through a test driver that also writes reservation snapshots, so
-placement cases instead run the saved capacity command of the same scheduler
-with the driver's settings: ``--resource_model placement --placement_order
-low``, without the capacity-only planning and per-pass options. Each schedule's
-start and end times must match the DR_EVT schedule in the placement report.
-The simulator does not write node IDs, so those are not compared here; the
-harness reports already compare them with the native scheduler.
-
-Usage:
-  python3 time_native_comparison.py run OUT [--runs N]
-  python3 time_native_comparison.py summarize OUT
+``run OUT [--runs N]`` is optional: it reruns each case's DR_EVT command, with
+one untimed warmup and N timed runs, and writes OUT/dr_evt-timing.json. It
+uses the first completed benchmark run's saved command, or else the first
+completed correctness run's capacity command with the placement driver's
+settings for placement cases. Each schedule's start and end times are compared
+with the native schedule; the published differences are 0 except Slurm
+capacity, which has 2.
 """
 import argparse
-import csv
 import glob
 import json
 import statistics as st
-import subprocess
-import time
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from placement_comparison import placement_command, time_simulator
 
-def first(out, pattern):
-    matches = sorted(glob.glob(str(out / pattern)))
-    if not matches:
-        raise SystemExit('missing ' + pattern)
-    return Path(matches[0])
+CASES = ('slurm-capacity', 'slurm-placement', 'openpbs-capacity', 'openpbs-placement')
+TIMING = 'dr_evt-timing.json'
+BENCHMARK_COMMAND = 'dr_evt-benchmark-command.json'
 
-
-def schedule_times(path):
-    with path.open() as stream:
-        return [[float(row['begin_time']), float(row['end_time'])]
-                for row in csv.DictReader(stream)]
-
-
-# Capacity options that placement rejects. The placement driver leaves the
-# corresponding settings at their defaults: exact planning times and no
-# per-pass accounting.
-CAPACITY_ONLY = {'--per_pass_accounting': 0, '--planning_time_resolution': 1,
-                 '--planning_horizon': 1}
+def reports(out, case):
+    """Return (path, report) for each completed run of a case, sorted by path."""
+    return [(Path(path), json.loads(Path(path).read_text()))
+            for path in sorted(glob.glob(str(out / f'{case}-*/lassen-*/report.json')))]
 
 
-def placement_command(command):
-    """Convert a saved capacity command to the placement driver's settings."""
-    result, skip = [], 0
-    for arg in command:
-        if skip:
-            skip -= 1
-        elif arg in CAPACITY_ONLY:
-            skip = CAPACITY_ONLY[arg]
+def mode(report):
+    # Reports written before modes existed are correctness runs.
+    return report.get('mode', 'correctness')
+
+
+def native_schedule(report):
+    """Return native start/end times from a Slurm or OpenPBS report."""
+    if 'slurm_schedule' in report:
+        return [[float(row['start']), float(row['end'])] for row in report['slurm_schedule']]
+    return [[float(start), float(end)] for start, end in report['openpbs_schedule']]
+
+
+def saved_command(out, case):
+    """Return (command, folder it was saved in, report to compare with)."""
+    runs = reports(out, case)
+    if not runs:
+        raise SystemExit(f'no completed {case} run under {out}')
+    benchmark = [(path, report) for path, report in runs
+                 if mode(report) == 'benchmark' and (path.parent / BENCHMARK_COMMAND).is_file()]
+    if benchmark:
+        path, report = benchmark[0]
+        command = json.loads((path.parent / BENCHMARK_COMMAND).read_text())
+        folder = path.parent
+    else:
+        # Correctness runs save a simulator command only for capacity; the
+        # placement comparison ran the test driver instead.
+        path, report = runs[0]
+        scheduler = case.split('-')[0]
+        capacity = reports(out, f'{scheduler}-capacity')
+        if not capacity:
+            raise SystemExit(f'{case} needs a completed {scheduler}-capacity run under {out}')
+        capacity_path = capacity[0][0]
+        if scheduler == 'slurm':
+            folder = capacity_path.parent / 'dr_evt'
+            command = json.loads((folder / 'command.json').read_text())
         else:
-            result.append(arg)
-    return result + ['--resource_model', 'placement', '--placement_order', 'low']
+            folder = capacity_path.parent
+            command = json.loads((folder / 'commands.json').read_text())['dr_evt']
+    if case.endswith('placement') and '--resource_model' not in command:
+        command = placement_command(command)
+    return command, folder, report
 
 
-def time_simulator(out, command, saved_in, tag, runs, model='capacity', expected=None):
-    """Time one simulator command and check every output.
-
-    Without ``expected``, each schedule must equal the saved one byte for byte.
-    With ``expected``, each schedule's start/end times must equal it.
-    """
+def time_case(out, case, runs):
+    """Time one case's DR_EVT command and compare its schedule with native."""
+    command, folder, report = saved_command(out, case)
     # Saved paths name the folder the run was written to; follow a renamed folder.
     original = str(Path(command[command.index('--outfile') + 1]).parent)
-    command = [str(saved_in) + arg[len(original):] if arg.startswith(original) else arg
+    command = [str(folder) + arg[len(original):] if arg.startswith(original) else arg
                for arg in command]
-    reference = Path(command[command.index('--outfile') + 1]).read_bytes()
-    folder = out / 'dr_evt-reruns' / tag
-    folder.mkdir(parents=True, exist_ok=True)
-    output = folder / 'schedule.csv'
-    command[command.index('--outfile') + 1] = str(output)
-    command[command.index('--resource_trace') + 1] = str(folder / 'resources.csv')
-    if model == 'placement':
-        command = placement_command(command)
-    (folder / 'command.json').write_text(json.dumps(command, indent=2) + '\n')
-    times, same = [], True
-    for run in range(runs + 1):
-        started = time.perf_counter()
-        subprocess.run(command, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        elapsed = time.perf_counter() - started
-        if expected is None:
-            same &= output.read_bytes() == reference
-        else:
-            same &= schedule_times(output) == expected
-        if run:
+    rerun = out / 'dr_evt-reruns' / case
+    rerun.mkdir(parents=True, exist_ok=True)
+    native = native_schedule(report)
+    times, differences = [], set()
+    for number in range(runs + 1):
+        command, schedule, elapsed = time_simulator(command, rerun / 'schedule.csv')
+        if len(schedule) != len(native):
+            raise SystemExit(f'{case}: DR_EVT wrote {len(schedule)} jobs, native has {len(native)}')
+        differences.add(sum(a != b for a, b in zip(schedule, native)))
+        if number:
             times.append(elapsed)
-    return times, same
-
-
-def report_schedule(path):
-    """Return the DR_EVT start/end times recorded in a placement report."""
-    rows = json.loads(path.read_text())['dr_evt_schedule']
-    return [[float(row['start']), float(row['end'])] if isinstance(row, dict)
-            else [float(row[0]), float(row[1])] for row in rows]
-
-
-def native(out, case):
-    """Return native times, schedule differences, and harness DR_EVT times."""
-    seconds, differences, dr_evt = [], [], []
-    for path in sorted(glob.glob(str(out / f'{case}-*/lassen-*/report.json'))):
-        report = json.loads(Path(path).read_text())
-        if 'slurm_metrics' in report:
-            seconds.append(report['slurm_metrics']['process_elapsed_seconds'])
-            differences.append(report['different_start_times'])
-            dr_evt.append(report['dr_evt_metrics']['process_elapsed_seconds'])
-        else:
-            seconds.append(report['openpbs_wall_seconds'])
-            differences.append(report['different_jobs'])
-            dr_evt.append(report['dr_evt_wall_seconds'])
-    return seconds, differences, dr_evt
-
-
-TIMING = 'dr_evt-timing.json'
+    (rerun / 'command.json').write_text(json.dumps(command, indent=2) + '\n')
+    if len(differences) != 1:
+        raise SystemExit(f'{case}: DR_EVT schedules differ between runs')
+    return {'dr_evt_seconds': times, 'differences_from_native': differences.pop(),
+            'native_mode': mode(report), 'command': str(rerun / 'command.json')}
 
 
 def run(out, runs):
     """Time DR_EVT for every case and write OUT/dr_evt-timing.json."""
-    # The first completed capacity run of each scheduler supplies the command.
-    slurm = first(out, 'slurm-capacity-*/lassen-*/dr_evt/command.json')
-    openpbs = first(out, 'openpbs-capacity-*/lassen-*/commands.json')
-    slurm_command = json.loads(slurm.read_text())
-    openpbs_command = json.loads(openpbs.read_text())['dr_evt']
-    cases = {
-        'slurm-capacity': lambda: time_simulator(
-            out, slurm_command, slurm.parent, 'slurm-capacity', runs),
-        'slurm-placement': lambda: time_simulator(
-            out, slurm_command, slurm.parent, 'slurm-placement', runs, 'placement',
-            report_schedule(first(out, 'slurm-placement-*/lassen-*/report.json'))),
-        'openpbs-capacity': lambda: time_simulator(
-            out, openpbs_command, openpbs.parent, 'openpbs-capacity', runs),
-        'openpbs-placement': lambda: time_simulator(
-            out, openpbs_command, openpbs.parent, 'openpbs-placement', runs, 'placement',
-            report_schedule(first(out, 'openpbs-placement-*/lassen-*/report.json'))),
-    }
     timing = {}
-    for case, measure in cases.items():
-        times, same = measure()
-        timing[case] = {'dr_evt_seconds': times, 'dr_evt_schedule_matches': same,
-                        'command': str(out / 'dr_evt-reruns' / case / 'command.json')}
-        print(f'{case:18s} dr_evt n={len(times)} median={st.median(times):.4f}s '
-              f'schedule_match={same}', flush=True)
+    for case in CASES:
+        timing[case] = measured = time_case(out, case, runs)
+        print(f'{case:18s} dr_evt n={runs} median={st.median(measured["dr_evt_seconds"]):.4f}s '
+              f'differences_from_native={measured["differences_from_native"]}', flush=True)
     (out / TIMING).write_text(json.dumps(timing, indent=2) + '\n')
 
 
-CASES = ('slurm-capacity', 'slurm-placement', 'openpbs-capacity', 'openpbs-placement')
-
-
 def summarize(out):
-    """Summarize completed runs; prefer DR_EVT times from the run step.
-
-    Every harness report already records one DR_EVT time. For placement that
-    time comes from the test driver, which also writes reservation snapshots.
-    When OUT/dr_evt-timing.json exists, its plain-simulator times are used
-    instead and the source column says so.
-    """
+    """Summarize completed runs without running anything."""
     path = out / TIMING
     timing = json.loads(path.read_text()) if path.is_file() else {}
     summary = {}
     for case in CASES:
-        seconds, differences, harness = native(out, case)
-        if not seconds:
+        runs = reports(out, case)
+        chosen = [report for _, report in runs if mode(report) == 'benchmark']
+        native_mode = 'benchmark' if chosen else 'correctness'
+        chosen = chosen or [report for _, report in runs]
+        if not chosen:
             print(f'{case:18s} no completed native runs')
             continue
+        seconds = [report['slurm_metrics']['process_elapsed_seconds'] if 'slurm_metrics' in report
+                   else report['openpbs_wall_seconds'] for report in chosen]
         if case in timing:
-            times, source = timing[case]['dr_evt_seconds'], 'simulator'
-            same = timing[case]['dr_evt_schedule_matches']
+            dr_evt, source = timing[case]['dr_evt_seconds'], 'rerun'
+            differences = [timing[case]['differences_from_native']]
         else:
-            times, same = harness, None
-            source = 'driver' if case.endswith('placement') else 'harness'
-        summary[case] = {'native_seconds': seconds, 'schedule_differences': differences,
-                         'dr_evt_seconds': times, 'dr_evt_source': source,
-                         'dr_evt_schedule_matches': same}
-        print(f'{case:18s} native n={len(seconds)} mean={st.mean(seconds):8.2f}s '
-              f'diffs={differences} | dr_evt[{source}] n={len(times)} '
-              f'median={st.median(times):.4f}s | '
-              f'speedup={st.mean(seconds) / st.median(times):,.0f}x')
+            # Benchmark runs time the plain simulator; correctness placement
+            # runs time the test driver.
+            dr_evt = [report['dr_evt_metrics']['process_elapsed_seconds'] if 'slurm_metrics' in report
+                      else report['dr_evt_wall_seconds'] for report in chosen]
+            source = ('simulator' if native_mode == 'benchmark' or case.endswith('capacity')
+                      else 'driver')
+            # Slurm correctness reports count start differences only.
+            differences = [report.get('different_jobs', report.get('different_start_times'))
+                           for report in chosen]
+        summary[case] = {'native_mode': native_mode, 'native_seconds': seconds,
+                         'dr_evt_source': source, 'dr_evt_seconds': dr_evt,
+                         'differences_from_native': differences}
+        line = (f'{case:18s} native[{native_mode}] n={len(seconds)} '
+                f'mean={st.mean(seconds):8.2f}s | ')
+        line += (f'dr_evt[{source}] n={len(dr_evt)} median={st.median(dr_evt):.4f}s | '
+                 f'speedup={st.mean(seconds) / st.median(dr_evt):,.0f}x | '
+                 f'differences={differences}')
+        print(line)
     (out / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
 
 
@@ -197,10 +163,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     steps = parser.add_subparsers(dest='step', required=True)
-    timed = steps.add_parser('run', help='time DR_EVT and write dr_evt-timing.json')
+    timed = steps.add_parser('run', help='optional: time DR_EVT again; writes dr_evt-timing.json')
     timed.add_argument('out', type=Path)
     timed.add_argument('--runs', type=int, default=10, help='timed runs per case')
-    steps.add_parser('summarize', help='combine native and DR_EVT times').add_argument(
+    steps.add_parser('summarize', help='summarize native and DR_EVT times').add_argument(
         'out', type=Path)
     args = parser.parse_args()
     if args.step == 'run':
