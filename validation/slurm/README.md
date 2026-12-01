@@ -1,6 +1,6 @@
 # Native Slurm validation
 
-This harness compares DR_EVT with native Slurm using virtual time and native
+This harness compares DR_EVT with native Slurm using [virtual time](VIRTUAL_TIME.md) and native
 allocation, completion, selection, and backfill paths. It runs two distinct
 resource models on the 2,000-job Lassen workload.
 
@@ -22,6 +22,7 @@ Result interpretation and plots are on the
 | `--resource-model` | Select `capacity` (private nodes plus licenses) or `placement` (shared nodes). |
 | `--bf-licenses on` | Enable future license planning in capacity mode; placement ignores it. |
 | `--batch-main-dispatch` | Batch equal-time RPCs before releasing scheduling. |
+| `--benchmark` | Time native Slurm without validation output, then DR_EVT; see [benchmarks](../BENCHMARKING.md). |
 | `bf_interval=30` | Run native periodic backfill every 30 virtual seconds. |
 | `bf_job_part_count_reserve=32` | Protect 32 waiting-job plans. |
 | `bf_max_job_part=64` | Examine 64 jobs per partition in a backfill pass. |
@@ -32,9 +33,11 @@ and epilog RPCs. No compute daemon or job process runs. Native Slurm retains
 ownership of queue, reservation, and node-selection decisions. Source revisions,
 configuration, hooks, and binary hashes are saved with each run.
 
-## Reproduce
+## Correctness
 
-From the repository root:
+Correctness runs compare DR_EVT with native Slurm and record the audits,
+per-step state, and node lists needed for that comparison. One run per case is
+enough; do not use their times as benchmarks. From the repository root:
 
 ```sh
 mkdir -p external
@@ -76,6 +79,18 @@ Audit or plot a completed case:
 python3 validation/slurm/licenses/audit_event.py path/to/case
 python3 path/to/case/plot.py path/to/case/plot-input.json
 ```
+
+## Benchmark
+
+Benchmark runs time native Slurm without validation output, then the plain
+DR_EVT simulator with the same settings. Run each case several times with
+`event_trace.py --benchmark`; [Correctness checks and benchmarks](../BENCHMARKING.md)
+lists what is turned off and gives the commands. Read its
+[Slurm notes](../BENCHMARKING.md#interpreting-slurm-results) before reporting
+results: most native Slurm time is the harness's settling wait, and capacity
+runs differ from DR_EVT on 0 or 2 jobs depending on native thread order.
+
+## History
 
 Historical EPFL tools remain in `EPFL_REFERENCE.md` and `run_epfl.sh`.
 License-off, startup, and scheduler-order evidence is indexed by the

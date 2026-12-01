@@ -6,11 +6,59 @@ main Simulation implementation despite its historical name), captures exact
 allocations and reservation snapshots, and returns a scheduler-neutral record.
 Inputs are ``(submit, nodes, limit, runtime)`` tuples.  Outputs contain one
 schedule entry per input job plus the driver's transition snapshots.
+
+It also provides the benchmark path: ``time_simulator`` runs the plain DR_EVT
+simulator once, writing only its schedule, and ``placement_command`` converts a
+capacity command to the placement driver's settings.
 """
+import csv
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
+
+# Capacity options that placement rejects. The placement driver leaves the
+# corresponding settings at their defaults: exact planning times and no
+# per-pass accounting.
+CAPACITY_ONLY = {'--per_pass_accounting': 0, '--planning_time_resolution': 1,
+                 '--planning_horizon': 1}
+
+
+def placement_command(command):
+    """Convert a capacity simulator command to the placement driver's settings.
+
+    Drops the capacity-only options and selects placement with low node order;
+    the driver leaves every other setting at its default.
+    """
+    result, skip = [], 0
+    for arg in command:
+        if skip:
+            skip -= 1
+        elif arg in CAPACITY_ONLY:
+            skip = CAPACITY_ONLY[arg]
+        else:
+            result.append(arg)
+    return result + ['--resource_model', 'placement', '--placement_order', 'low']
+
+
+def time_simulator(command, outfile, timeout=900):
+    """Run one simulator command, timed, writing only its schedule.
+
+    The schedule goes to ``outfile`` and the resource trace to the null device.
+    Returns the command as run, start/end times per job, and elapsed seconds.
+    """
+    command = list(command)
+    command[command.index('--outfile') + 1] = str(outfile)
+    command[command.index('--resource_trace') + 1] = os.devnull
+    started = time.perf_counter()
+    subprocess.run(command, check=True, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, timeout=timeout)
+    elapsed = time.perf_counter() - started
+    with Path(outfile).open() as stream:
+        schedule = [[float(row['begin_time']), float(row['end_time'])]
+                    for row in csv.DictReader(stream)]
+    return command, schedule, elapsed
 
 
 def audit_schedule(jobs, schedule, capacity):

@@ -2,7 +2,7 @@
 
 This harness compares DR_EVT with the unmodified OpenPBS 23.06.06 scheduler
 library. It emulates server snapshots, launch acknowledgements, completions, and
-virtual time; it does not run `pbs_server`, a database, or MOM daemons.
+[virtual time](VIRTUAL_TIME.md); it does not run `pbs_server`, a database, or MOM daemons.
 
 ## Results
 
@@ -26,6 +26,7 @@ Result interpretation and plots are on the
 |---|---|
 | `--priority_policy` | Select the OpenPBS-compatible `fcfs_1s_evt_group` policy. |
 | `--resource-model` | The runner executes both `capacity` and `placement`. |
+| `--benchmark` | Time native OpenPBS without validation output, then DR_EVT; see [benchmarks](../BENCHMARKING.md). |
 | `OPENPBS_VALIDATION_MAX_JOBS` | Select the Lassen prefix size; default 2,000, and 0 means all jobs. |
 
 The adapter calls native `scheduling_cycle()` after each equal-time arrival and
@@ -34,9 +35,12 @@ selection, future-start search, and calendar updates remain in the OpenPBS
 library. Generated results record source hashes, exact commands, configuration,
 converted inputs, event records, schedules, and audits.
 
-## Reproduce
+## Correctness
 
-From the repository root:
+Correctness runs compare DR_EVT with native OpenPBS and record the audits,
+event records, scheduler log, and vnode lists needed for that comparison. One
+run per case is enough; do not use their times as benchmarks. From the
+repository root:
 
 ```sh
 mkdir -p external
@@ -77,6 +81,16 @@ Plot a completed report:
 ```sh
 python3 validation/openpbs/plot.py path/to/report.json
 ```
+
+## Benchmark
+
+Benchmark runs time native OpenPBS without validation output, then the plain
+DR_EVT simulator with the same settings. Run each case several times with
+`compare.py --benchmark` after relinking the driver with `link.py`;
+[Correctness checks and benchmarks](../BENCHMARKING.md) lists what is turned
+off and gives the commands.
+
+## History
 
 The historical ordinary-`fcfs` comparison and evidence are indexed by the
 [history page](../../docs/user-guide/OPENPBS_FCFS_HISTORY.md).

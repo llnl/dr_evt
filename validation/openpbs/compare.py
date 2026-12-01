@@ -11,7 +11,8 @@ import time
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from placement_comparison import audit_schedule, run_dr_evt_placement
+from placement_comparison import (audit_schedule, placement_command, run_dr_evt_placement,
+                                  time_simulator)
 
 
 def dump(path, value):
@@ -87,6 +88,8 @@ def experiment(args, name, jobs, capacity, reservations, expected=None):
     native_command = [str(args.native), str(native_input), str(capacity), str(reservations),
                       str(directory / 'native.csv'), str(directory / 'native-events.csv'),
                       args.resource_model] if args.native else None
+    if native_command and args.benchmark:
+        native_command.append('benchmark')
     native_directory = directory
     if args.native_results:
         native_directory = args.native_results / name
@@ -129,6 +132,36 @@ def experiment(args, name, jobs, capacity, reservations, expected=None):
                   '--dispatch_interval', '0', '--msec_output',
                   '--outfile', str(directory / 'dr_evt.csv'),
                   '--resource_trace', str(directory / 'dr_evt-resources.csv')]
+    if args.benchmark:
+        # Audit the final native schedule outside the timer, then run the plain
+        # DR_EVT simulator once with the same settings: placement through the
+        # simulator, not the test driver.
+        audit(jobs, native, capacity)
+        command = placement_command(dr_command) if args.resource_model == 'placement' else dr_command
+        command, dr_evt, dr_elapsed = time_simulator(command, directory / 'dr_evt.csv')
+        differences = sum(n != d for n, d in zip(native, dr_evt))
+        report = {'mode': 'benchmark', 'name': name, 'jobs': len(jobs), 'capacity': capacity,
+                  'resource_model': args.resource_model,
+                  'priority_policy': args.priority_policy,
+                  'reservation_depth': reservations, 'native_time_origin': origin,
+                  'openpbs_schedule': native, 'openpbs_metrics': metrics(jobs, native, capacity),
+                  'openpbs_wall_seconds': native_elapsed,
+                  'dr_evt_wall_seconds': dr_elapsed, 'dr_evt_schedule': dr_evt,
+                  'different_jobs': differences, 'exact_match': not differences,
+                  'capacity_and_ownership_audit_passed': True,
+                  'timing_scope': ('Native driver process: startup, input, scheduling cycles and '
+                                   'schedule output; no event CSV, scheduler log_events errors only, '
+                                   'no live overlap check'),
+                  'dr_evt_timing_scope': 'Plain simulator process; schedule output only'}
+        if native_nodes is not None:
+            report['openpbs_node_ids'] = native_nodes
+        dump(directory / 'commands.json', {'openpbs': native_command,
+                                           'resource_model': args.resource_model})
+        dump(directory / 'dr_evt-benchmark-command.json', command)
+        dump(directory / 'report.json', report)
+        print(f'{name}: benchmark openpbs {native_elapsed:.3f} s, dr_evt {dr_elapsed:.4f} s, '
+              f'{differences} differ', flush=True)
+        return report
     dump(directory / 'commands.json', {'openpbs': native_command, 'dr_evt': dr_command,
                                        'resource_model': args.resource_model})
     dr_nodes = None
@@ -197,7 +230,7 @@ def experiment(args, name, jobs, capacity, reservations, expected=None):
         [{'job_id': i + 1, 'openpbs': native_node, 'dr_evt': dr_node}
          for i, (native_node, dr_node) in enumerate(zip(native_nodes, dr_nodes))
          if native_node != dr_node])
-    report = {'name': name, 'jobs': len(jobs), 'capacity': capacity,
+    report = {'mode': 'correctness', 'name': name, 'jobs': len(jobs), 'capacity': capacity,
               'resource_model': args.resource_model,
               'priority_policy': args.priority_policy,
               'reservation_depth': reservations, 'native_time_origin': origin,
@@ -255,15 +288,25 @@ def main():
                         help='Main-simulator exact-placement driver (required for placement)')
     parser.add_argument('--placement-order', choices=('low', 'high'), default='low')
     parser.add_argument('--outdir', type=Path, required=True)
+    parser.add_argument('--benchmark', action='store_true',
+                        help='Time native OpenPBS on --trace without controls, event CSV, or '
+                             'routine scheduler log, then the plain DR_EVT simulator')
     args = parser.parse_args()
     if bool(args.native) == bool(args.native_results):
         parser.error('provide exactly one of --native or --native-results')
     if args.max_jobs < 0:
         parser.error('--max-jobs must be nonnegative')
-    if args.resource_model == 'placement' and not args.placement_driver:
+    if args.benchmark and (not args.trace or not args.native):
+        parser.error('--benchmark requires --trace and --native')
+    if (args.resource_model == 'placement' and not args.placement_driver and
+            not args.benchmark):
         parser.error('--placement-driver is required with --resource-model placement')
     args.outdir = args.outdir.resolve()
     args.outdir.mkdir(parents=True, exist_ok=True)
+    if args.benchmark:
+        jobs = lassen(args.trace, args.max_jobs)
+        experiment(args, f'lassen-prefix{len(jobs)}-r32', jobs, 756, 32)
+        return
     cases = [
         ('backfill-allowed', [(0, 3, 120, 120), (0, 4, 20, 20), (0, 1, 20, 20)], 4, 1, [0, 120, 0]),
         ('backfill-blocked', [(0, 3, 120, 120), (0, 4, 20, 20), (0, 1, 200, 200)], 4, 1, [0, 120, 140]),

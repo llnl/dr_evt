@@ -7,14 +7,16 @@ import os
 from pathlib import Path
 import shutil
 import struct
+import tempfile
 import subprocess
 import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from compare import load_lassen, metrics, profile, run_dr_evt
+from compare import dr_evt_command, load_lassen, metrics, profile, run_dr_evt
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from placement_comparison import audit_schedule, run_dr_evt_placement
+from placement_comparison import (audit_schedule, placement_command, run_dr_evt_placement,
+                                  time_simulator)
 
 PREFIX = Path('/workspace/slurm-modern-install')
 EVENT = Path('/workspace/slurm-event')
@@ -48,7 +50,7 @@ def expand_nodes(expression):
 
 
 def run_case(directory, jobs, capacity, enabled=True, batch_main_dispatch=False,
-             resource_model='capacity'):
+             resource_model='capacity', benchmark=False):
     """Run native scheduling with independently controlled license planning and batching.
 
     batch_main_dispatch defers submission-time allocation and gates main dispatch
@@ -58,10 +60,23 @@ def run_case(directory, jobs, capacity, enabled=True, batch_main_dispatch=False,
     form a separate cycle. This option does not change bf_licenses or reservations.
     Processing arrivals queues them without starting them. Releasing the gates
     does not force Slurm main dispatch to precede its independently triggered backfill.
+
+    benchmark times native Slurm without validation output: the controller logs
+    errors only with no backfill debug flag, job completion logging is off,
+    controller state is saved in memory, and the per-step state is read for the
+    settling check but not written. After Slurm stops, the plain DR_EVT simulator
+    runs once with the same settings and writes only its schedule; the report
+    holds both times and schedule differences.
     """
     directory.mkdir(parents=True, exist_ok=True)
     origin = jobs[0][0] if jobs else 0
-    (directory / 'state').mkdir()
+    # Slurm always saves its state. Benchmark mode keeps it in memory so the
+    # saves cost no disk writes; validation keeps it with the run for inspection.
+    if benchmark and Path('/dev/shm').is_dir():
+        state_dir = Path(tempfile.mkdtemp(prefix='dr-evt-slurm-state-', dir='/dev/shm'))
+    else:
+        state_dir = directory / 'state'
+        state_dir.mkdir()
     clock_file = directory / 'clock.bin'
     clock_file.write_bytes(struct.pack('qQI', origin - 120, 0, 0) + bytes(20))
     params = ('sched_min_interval=0,batch_sched_delay=0,sched_interval=60,'
@@ -80,6 +95,9 @@ def run_case(directory, jobs, capacity, enabled=True, batch_main_dispatch=False,
         raise ValueError('resource model must be capacity or placement')
     licenses = '' if placement else f'Licenses=capacity:{capacity}\n'
     node_count = capacity if placement else len(jobs)
+    logging = ('SlurmctldDebug=error\nJobCompType=jobcomp/none\n' if benchmark else
+               f'SlurmctldDebug=info\nDebugFlags=Backfill\n'
+               f'JobCompType=jobcomp/filetxt\nJobCompLoc={directory}/jobcomp.log\n')
     config.write_text(f'''ClusterName=licenseevents
 SlurmctldHost=localhost
 SlurmctldPort=17900
@@ -87,12 +105,10 @@ SlurmUser=root
 AuthType=auth/none
 CredType=cred/none
 PluginDir={EVENT}:{PREFIX}/lib/slurm
-StateSaveLocation={directory}/state
+StateSaveLocation={state_dir}
 SlurmctldPidFile={directory}/slurmctld.pid
 SlurmctldLogFile={directory}/controller.log
-SlurmctldDebug=info
-DebugFlags=Backfill
-SchedulerType=sched/backfill
+{logging}SchedulerType=sched/backfill
 SchedulerParameters={params}
 SelectType=select/cons_tres
 SelectTypeParameters=CR_CPU
@@ -100,8 +116,6 @@ PriorityType=priority/basic
 ProctrackType=proctrack/linuxproc
 TaskPlugin=task/none
 JobAcctGatherType=jobacct_gather/none
-JobCompType=jobcomp/filetxt
-JobCompLoc={directory}/jobcomp.log
 JobRequeue=0
 OverTimeLimit=1
 MinJobAge=1000000
@@ -202,7 +216,9 @@ PartitionName=pbatch Nodes=ALL Default=YES MaxTime=INFINITE State=UP OverSubscri
 
         ids, schedule, completed = {}, {}, set()
         cursor, now, frames, idle_since = 0, origin, 0, None
-        snapshot_stream = (directory / 'snapshots.jsonl').open('w')
+        # Benchmark mode reads each step's state for the settling check and the
+        # audits below, but does not write it.
+        snapshot_stream = None if benchmark else (directory / 'snapshots.jsonl').open('w')
         while len(completed) < len(jobs):
             # TIME holds the backfill gate and, with batch_main_dispatch, the
             # main-dispatch gate. RELEASE opens them after every event at now.
@@ -281,12 +297,13 @@ PartitionName=pbatch Nodes=ALL Default=YES MaxTime=INFINITE State=UP OverSubscri
                 assert now - idle_since <= 60, ('Idle pool with pending jobs', snapshot)
             else:
                 idle_since = None
-            snapshot_stream.write(json.dumps({'time': now, 'allocated_node_equivalents': allocated,
-                                               'main_dispatch_ack_required': batch_main_dispatch and state_changed,
-                                               'main_dispatch_generation_before': dispatch_before,
-                                               'main_dispatch_generation_after': dispatch_after,
-                                               'native': snapshot}) + '\n')
-            snapshot_stream.flush()
+            if snapshot_stream is not None:
+                snapshot_stream.write(json.dumps({'time': now, 'allocated_node_equivalents': allocated,
+                                                   'main_dispatch_ack_required': batch_main_dispatch and state_changed,
+                                                   'main_dispatch_generation_before': dispatch_before,
+                                                   'main_dispatch_generation_after': dispatch_after,
+                                                   'native': snapshot}) + '\n')
+                snapshot_stream.flush()
             frames += 1
             if frames % 100 == 0:
                 print(directory.name, 'time', now, 'submitted', cursor, 'completed', len(completed), flush=True)
@@ -299,9 +316,48 @@ PartitionName=pbatch Nodes=ALL Default=YES MaxTime=INFINITE State=UP OverSubscri
             now = min(t for t in future if t > now)
             if now - origin > 1000000:
                 raise TimeoutError('Simulation made no scheduling progress')
-        snapshot_stream.close()
+        if snapshot_stream is not None:
+            snapshot_stream.close()
         native_elapsed = time.monotonic() - started
         native = [schedule[i] for i in range(len(jobs))]
+        if benchmark:
+            report = {'mode': 'benchmark', 'jobs': jobs, 'capacity': capacity,
+                      'resource_model': resource_model, 'slurm_schedule': native,
+                      'bf_licenses': enabled and not placement,
+                      'batch_main_dispatch': batch_main_dispatch,
+                      'slurm_metrics': metrics(jobs, native, capacity, native_elapsed),
+                      'audits': {'runtime_and_capacity': 'passed', 'completed_jobs': len(completed),
+                                 'steps': frames},
+                      'timing_scope': ('Native controller startup, virtual node registration, scheduling, '
+                                       'completion RPCs and state observation; controller logs errors only, '
+                                       'job completion logging is off, and step state is not written')}
+            # Stop Slurm before timing DR_EVT, so an idle controller does not
+            # compete with it, then run the plain simulator once with the same
+            # settings: placement through the simulator, not the test driver.
+            client.terminate()
+            client.wait(timeout=10)
+            daemon.terminate()
+            daemon.wait(timeout=10)
+            command = dr_evt_command(Path('/workspace/dr_evt-simulator').read_text().strip(),
+                                     directory / 'jobs.csv', len(jobs),
+                                     directory / 'dr_evt-schedule.csv',
+                                     directory / 'dr_evt-resources.csv', capacity, 30, 32, 64, 1,
+                                     259200, diagnostic_no_reservations=not enabled)
+            if placement:
+                command = placement_command(command)
+            command, dr, dr_elapsed = time_simulator(command, directory / 'dr_evt-schedule.csv')
+            (directory / 'dr_evt-benchmark-command.json').write_text(json.dumps(command, indent=2) + '\n')
+            report['dr_evt_metrics'] = {'process_elapsed_seconds': dr_elapsed}
+            report['dr_evt_timing_scope'] = ('Plain simulator process, after Slurm stopped; '
+                                             'schedule output only')
+            report['different_start_times'] = sum(start != row['start'] for (start, _), row in zip(dr, native))
+            report['different_jobs'] = sum([start, end] != [row['start'], row['end']]
+                                           for (start, end), row in zip(dr, native))
+            report['state_save_location'] = str(state_dir)
+            (directory / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+            print(directory.name, 'benchmark slurm', round(native_elapsed, 3), 'seconds, dr_evt',
+                  round(dr_elapsed, 4), 'seconds, different jobs', report['different_jobs'], flush=True)
+            return report
         if placement:
             dr, _, dr_elapsed = run_dr_evt_placement(
                 directory / 'dr_evt', jobs,
@@ -334,7 +390,8 @@ PartitionName=pbatch Nodes=ALL Default=YES MaxTime=INFINITE State=UP OverSubscri
                 {'job_id': i + 1, 'slurm': native_nodes, 'dr_evt': dr_row['node_ids']}
                 for i, (native_nodes, dr_row) in enumerate(zip(native_allocations, dr))
                 if native_nodes != dr_row['node_ids']]
-        report = {'jobs': jobs, 'capacity': capacity, 'resource_model': resource_model,
+        report = {'mode': 'correctness', 'jobs': jobs, 'capacity': capacity,
+                  'resource_model': resource_model,
                   'slurm_schedule': native, 'dr_evt_schedule': dr,
                   'slurm_label': ('Slurm (exclusive whole-node placement)' if placement else
                                   f'Slurm (license pool, bf_licenses {"on" if enabled else "off"})'),
@@ -406,6 +463,8 @@ PartitionName=pbatch Nodes=ALL Default=YES MaxTime=INFINITE State=UP OverSubscri
             daemon.wait()
         log.close()
         client_log.close()
+        if benchmark and state_dir.parent == Path('/dev/shm'):
+            shutil.rmtree(state_dir, ignore_errors=True)
 
 
 def main():
@@ -418,11 +477,15 @@ def main():
                         help='Capacity mode: license reservation planning (bf_licenses). '
                              'Placement mode always runs default Slurm without it')
     parser.add_argument('--resource-model', choices=('capacity', 'placement'), default='capacity')
+    parser.add_argument('--benchmark', action='store_true',
+                        help='Time native Slurm on --trace without validation output or DR_EVT')
     parser.add_argument('--liveness-smoke', action='store_true',
                         help='Run a short placement case beyond the native node-ping threshold')
     args = parser.parse_args()
     if args.trace and args.liveness_smoke:
         parser.error('--trace and --liveness-smoke are mutually exclusive')
+    if args.benchmark and not args.trace:
+        parser.error('--benchmark requires --trace')
     if args.liveness_smoke:
         directory = args.outdir / 'node-liveness-smoke'
         origin = 1700000040
@@ -440,7 +503,7 @@ def main():
         (directory / 'workload.json').write_text(json.dumps(provenance, indent=2) + '\n')
         report = run_case(directory, jobs, 756, enabled=args.bf_licenses == 'on',
                           batch_main_dispatch=args.batch_main_dispatch,
-                          resource_model=args.resource_model)
+                          resource_model=args.resource_model, benchmark=args.benchmark)
     else:
         origin = 1700000040
         cases = [

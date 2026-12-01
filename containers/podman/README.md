@@ -563,8 +563,11 @@ Two references do not yet have complete automatic build support:
 Run this campaign from an allocated LC compute-node shell after
 `enable-podman`, not from a login node or another containerized development
 shell. The full server image contains the pinned Flux/Fiction, Slurm, and
-OpenPBS builds. These commands compare their native placement schedules with
-DR_EVT using the same 2,000-job prefix and record process elapsed times.
+OpenPBS builds. These commands are correctness runs: they compare native
+placement schedules with DR_EVT on the same 2,000-job prefix. One run per case
+is enough. Their recorded elapsed times include validation output; for
+performance numbers, use benchmark mode as described in
+[Correctness checks and benchmarks](../../validation/BENCHMARKING.md).
 
 From the repository root, copy the private trace into the input directory and
 make a unique result directory:
@@ -696,9 +699,9 @@ jq '{scheduler:"OpenPBS", different_jobs, different_allocations,
   /data/openpbs/lassen-prefix2000-r32/report.json
 ```
 
-These elapsed-time scopes are scheduler-specific and are recorded in the
-reports; compare them as end-to-end harness costs, not as identical
-microbenchmark regions. Exit the container and retain the complete unique
+These elapsed times are correctness-run costs, including validation output
+and, for DR_EVT placement, the test driver's snapshots. Do not report them as
+scheduler performance; use benchmark runs for that. Exit the container and retain the complete unique
 result directory for audit.
 
 ## Run the client/server containers
