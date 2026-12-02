@@ -1,0 +1,25 @@
+# CMake configures executable sources as well as the selected endpoint target.
+**
+!CMakeLists.txt
+!cmake/
+!cmake/**
+!src/
+!src/**
+!tests/
+!tests/**
+!experimental/
+!experimental/multi-cluster/
+!experimental/multi-cluster/**
+!experimental/multi-cluster-bf/
+!experimental/multi-cluster-bf/**
+!experimental/emu_dispatch/
+!experimental/emu_dispatch/**
+!python/
+!python/dr_evt_bindings.cpp
+!validation/
+validation/*
+!validation/flux/
+validation/flux/*
+!validation/flux/placement_driver.cpp
+**/__pycache__
+**/*.pyc

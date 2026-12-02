@@ -9,6 +9,10 @@ runs on the selected system. Dispatch is online so that each decision accounts
 for the latest estimated queue wait; the policy minimizes predicted turnaround,
 which combines that wait with predicted run time.
 
+For extending these policies to user-owned allocations that join and leave
+the dispatch pool through RabbitMQ while jobs continue running, see the
+[`emu_dispatch` experiment](https://github.com/LLNL/dr_evt/tree/main/experimental/emu_dispatch).
+
 The native implementation uses MPI, with Ser20 serialization for message
 packing; it does not require gRPC or Python. Rank 0 owns the input tables,
 random-number generator, and dispatch policy. Each other rank owns one
