@@ -528,7 +528,10 @@ class HybridBackfillingScheduler:
         for job in jobs:
             heapq.heappush(self.events, Event(job.submit_time, 'SUBMIT', job.idx))
         if self.backfill_interval > 0.0:
-            heapq.heappush(self.events, Event(self.backfill_interval, 'TICK', -1))
+            # Anchor the tick grid at the first arrival, as DR_EVT's periodic
+            # backfill does; later ticks follow at one interval each.
+            origin = min((job.submit_time for job in jobs), default=0.0)
+            heapq.heappush(self.events, Event(origin + self.backfill_interval, 'TICK', -1))
 
         # Create job lookup
         job_map = {job.idx: job for job in jobs}
