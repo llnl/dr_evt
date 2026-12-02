@@ -89,18 +89,24 @@ saved DR_EVT commands N times for more DR_EVT samples.
 
 ## Provisional results
 
-These results are from a MacBook running the validation images in Docker, not
-from the target platform, Dane. They will be replaced by Dane results. Each
-row is a benchmark run of the 2,000-job Lassen workload; DR_EVT is one plain
-simulator run per native run.
+These results are provisional: they will be replaced by results on the target
+platform, Dane. Each run is a benchmark of the 2,000-job Lassen workload, with
+one plain simulator run of DR_EVT per native run.
 
-| Case | Native | DR_EVT | Speedup | Jobs differing, DR_EVT vs native |
-|---|---:|---:|---:|---:|
-| Slurm capacity, run 1 | 418.3 s | 0.0723 s | 5,786× | 0 |
-| Slurm capacity, run 2 | 417.8 s | 0.0730 s | 5,723× | 2 |
-| Slurm placement | 434.8 s | 0.1915 s | 2,271× | 0 |
-| OpenPBS capacity | 221.8 s | 0.2646 s | 838× | 0 |
-| OpenPBS placement | 191.9 s | 4.6791 s | 41× | 0 |
+Speedup is mean native time divided by median DR_EVT time, the same
+calculation `summarize` prints. The Dane column is the cluster runs (3 per
+case); their platform is not yet confirmed as Dane.
+
+| Case | Dane speedup (runs) | MacBook speedup (runs) |
+|---|---:|---:|
+| Slurm capacity | 7,178× (3) | 5,756× (2) |
+| Slurm placement | 1,789× (3) | 2,271× (1) |
+| OpenPBS capacity | 1,509× (3) | 838× (1) |
+| OpenPBS placement | 61× (3) | 41× (1) |
+
+MacBook native times for reference: Slurm capacity 418 s, Slurm placement
+435 s, OpenPBS capacity 222 s, OpenPBS placement 192 s. Slurm capacity differed
+from DR_EVT on 0 and 2 jobs in the two MacBook runs.
 
 Every native schedule matched the published native schedule except Slurm
 capacity run 1, which differs on the two jobs described below. The OpenPBS

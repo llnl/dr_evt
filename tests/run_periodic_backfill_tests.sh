@@ -105,10 +105,8 @@ for POLICY_SPEC in "${POLICIES[@]}"; do
                 RUN_TIME_MODE="limit"
             fi
 
-            # Reference schedule and resources with the same ticks. The
-            # reference starts its ticks at the interval, the simulator at
-            # the first event time plus the interval; both are multiples of
-            # the interval for these workloads, which all start at t=0.
+            # Reference schedule and resources with the same ticks. Both
+            # anchor their ticks at the first arrival, one interval apart.
             if ! "$PYTHON_BIN" "$REFERENCE" "$INPUT" --nodes "$TOTAL_NODES" \
                     --outdir "$WORK" --reservation-depth "$DEPTH" \
                     --backfill-interval "$INTERVAL" \
