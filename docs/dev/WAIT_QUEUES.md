@@ -25,18 +25,18 @@ in `src/sim/fcfs-alt-impl/` for comparison, testing, and research.
 
 ## Benchmark record
 
-The November 12, 2026 record was collected from the current `main` build on
-LLNL's `dane` system (Intel(R) Xeon(R) Platinum
-8480+ CPUs; 112 cores and 256 GB memory) using
+The December 1, 2026 record was collected on LLNL's `dane` system (Intel(R)
+Xeon(R) Platinum 8480+ CPUs; 112 cores and 256 GB memory) using
 [`tests/test_traces/scale/huge_10000jobs.csv`](https://github.com/LLNL/dr_evt/blob/main/tests/test_traces/scale/huge_10000jobs.csv)
 (10,001 jobs), 500 nodes, and
 FCFS with EASY backfilling. Values are the mean of 10 end-to-end runs; `±` is
 the population standard deviation.
 
-The [captured samples and summary](../_static/wait-queue-benchmark-2026-11-12.json)
-retain each run's timing and workload settings. The contributor confirmed the
-machine and branch; the logs do not record the exact revision, compiler, or
-build flags. Times were recorded to 0.001-second precision.
+The [captured samples and summary](../_static/wait-queue-benchmark-2026-12-01.json)
+retain each run's timing and workload settings; the
+[November 12 record](../_static/wait-queue-benchmark-2026-11-12.json) is kept
+for comparison. The logs do not record the exact revision, compiler, or build
+flags. Times were recorded to 0.001-second precision.
 
 **Benchmark script:** [`tests/benchmark_wait_queues.sh`](../../tests/benchmark_wait_queues.sh)
 
@@ -58,22 +58,23 @@ should not be compared numerically.
 
 | Implementation | Time (s) | vs deque | Change | Peak queue | Correctness |
 | --- | ---: | ---: | ---: | ---: | --- |
-| `deque` | 0.3546 ± 0.0009 | 1.00× | baseline | 8,586 | baseline |
-| `multimap` | 4.3524 ± 0.0060 | 12.27× | +1,127.4% | 8,586 | PASS |
-| **`circular`** | **0.3303 ± 0.0033** | **0.93×** | **−6.9%** | **8,586** | **PASS** |
-| Python reference | 12.4554 ± 0.0199 | 35.13× | +3,412.5% | N/A | PASS |
-| `block`-4 | 1.3667 ± 0.0025 | 3.85× | +285.4% | 8,586 | PASS |
-| `block`-8 | 1.4145 ± 0.0023 | 3.99× | +298.9% | 8,586 | PASS |
-| `block`-16 | 1.5071 ± 0.0018 | 4.25× | +325.0% | 8,586 | PASS |
-| `block`-32 | 1.7656 ± 0.0022 | 4.98× | +397.9% | 8,586 | PASS |
-| `block`-64 | 2.5954 ± 0.0014 | 7.32× | +631.9% | 8,586 | PASS |
-| `block`-128 | 4.3110 ± 0.0023 | 12.16× | +1,115.7% | 8,586 | PASS |
-| `block`-256 | 7.3226 ± 0.0044 | 20.65× | +1,965.0% | 8,586 | PASS |
+| `deque` | 0.3652 ± 0.0018 | 1.00× | baseline | 8,586 | baseline |
+| `multimap` | 4.5341 ± 0.2688 | 12.42× | +1,141.5% | 8,586 | PASS |
+| **`circular`** | **0.3220 ± 0.0015** | **0.88×** | **−11.8%** | **8,586** | **PASS** |
+| Python reference | 12.4565 ± 0.0331 | 34.11× | +3,310.9% | N/A | PASS |
+| `block`-4 | 1.4069 ± 0.0016 | 3.85× | +285.2% | 8,586 | PASS |
+| `block`-8 | 1.4579 ± 0.0047 | 3.99× | +299.2% | 8,586 | PASS |
+| `block`-16 | 1.5598 ± 0.0017 | 4.27× | +327.1% | 8,586 | PASS |
+| `block`-32 | 1.8241 ± 0.0021 | 4.99× | +399.5% | 8,586 | PASS |
+| `block`-64 | 2.5811 ± 0.0017 | 7.07× | +606.8% | 8,586 | PASS |
+| `block`-128 | 4.2745 ± 0.0026 | 11.70× | +1,070.5% | 8,586 | PASS |
+| `block`-256 | 7.2802 ± 0.0227 | 19.93× | +1,893.5% | 8,586 | PASS |
 
-`circular` was fastest overall, and `block`-4 was the fastest block size. Compared
-with the previously published means, EASY deque and circular runtimes fell
-15.8% and 16.3%, respectively; multimap fell 23.9%. Circular
-uses 6.9% less time than deque, so the default queue recommendation is unchanged.
+`circular` was fastest overall, and `block`-4 was the fastest block size.
+Circular uses 11.8% less time than deque, so the default queue recommendation is
+unchanged. Compared with the November 12 means, deque took 3.0% longer and
+circular 2.5% less. Multimap's larger deviation comes from two runs at 4.99 s
+and 5.13 s; the other eight were 4.37–4.49 s.
 
 The 10 runs produced identical simulated-job output across every measured C++
 queue variant, including `multimap`. The Python reference is an end-to-end
@@ -82,7 +83,7 @@ are compared with the C++ `deque` schedule using a `0.001` tolerance.
 
 ### Conservative backfill result
 
-Five end-to-end runs on November 12 of `huge_2000jobs.csv` with 500 nodes,
+Five end-to-end runs on December 1 of `huge_2000jobs.csv` with 500 nodes,
 full conservative backfilling (queue depth 2,000), and `run_time_mode=limit`
 produced identical C++ schedules and matching Python schedules. This is a
 separate workload from the EASY table above. Values are means; `±` is the
@@ -90,49 +91,53 @@ population standard deviation.
 
 | Implementation | Time (s) | vs deque | Change | Correctness |
 | --- | ---: | ---: | ---: | --- |
-| `deque` | 1.2064 ± 0.0020 | 1.00× | baseline | baseline |
-| **`circular`** | **1.1468 ± 0.0031** | **0.95×** | **−4.9%** | **PASS** |
-| Python hybrid reference | 59.6378 ± 0.0535 | 49.43× | +4,843.5% | PASS |
+| `deque` | 1.1668 ± 0.0026 | 1.00× | baseline | baseline |
+| **`circular`** | **1.1544 ± 0.0012** | **0.99×** | **−1.1%** | **PASS** |
+| Python hybrid reference | 59.5852 ± 0.0444 | 51.07× | +5,006.7% | PASS |
+
+Compared with November 12, deque took 3.3% less time and circular 0.7% more, so
+circular's lead over deque narrowed from 4.9% to 1.1%.
 
 ### Hybrid backfill result
 
-Ten end-to-end runs on November 12 of `huge_10000jobs.csv` with 500 nodes,
+Ten end-to-end runs on December 1 of `huge_10000jobs.csv` with 500 nodes,
 `run_time_mode=limit`, reservation depth 32, and queue depth 32 produced
 matching C++ and Python schedules. Values are means; `±` is the population
 standard deviation.
 
 | Implementation | Time (s) | vs deque | Change | Correctness |
 | --- | ---: | ---: | ---: | --- |
-| `deque` | 0.0896 ± 0.0012 | 1.00× | baseline | baseline |
-| **`circular`** | **0.0863 ± 0.0013** | **0.96×** | **−3.7%** | **PASS** |
-| Python hybrid reference | 2.9752 ± 0.0095 | 33.21× | +3,220.5% | PASS |
+| `deque` | 0.0920 ± 0.0024 | 1.00× | baseline | baseline |
+| **`circular`** | **0.0904 ± 0.0020** | **0.98×** | **−1.7%** | **PASS** |
+| Python hybrid reference | 2.9835 ± 0.0056 | 32.43× | +3,142.9% | PASS |
 
-The new circular mean is 2.5% above the previously published 0.0842 s;
-it still uses 3.7% less time than deque in the same capture.
+The circular mean is 4.8% above November 12's 0.0863 s; it still uses 1.7%
+less time than deque in the same capture. At under 0.1 s, these runs are close
+to the logs' 0.001-second precision.
 
 ### Periodic hybrid backfill result
 
-Ten end-to-end runs on November 12 of `huge_10000jobs.csv` with 500 nodes,
+Ten end-to-end runs on December 1 of `huge_10000jobs.csv` with 500 nodes,
 `run_time_mode=limit`, a 30-second backfill interval, reservation depth 32,
-and queue depth 500 measured the periodic circular scheduler below. The Python
-reference was intentionally skipped. There is no periodic deque variant, so
-this is not a queue-to-queue speedup comparison.
+and queue depth 500 measured the periodic circular scheduler alone. There is no
+periodic deque variant, so this is not a queue-to-queue speedup comparison.
 
 | Implementation | Time (s) | Correctness |
 | --- | ---: | --- |
-| `circular` | 0.2858 ± 0.0018 | periodic scheduler only; Python SKIP |
+| `circular` | 0.2981 ± 0.0030 | periodic scheduler only |
 
-This is 33.0% slower than the previously published queue-depth-500 mean of
-0.2149 ± 0.0046 s. The captures do not isolate the cause of the difference.
+This is 4.3% above November 12's 0.2858 s.
 
-The earlier queue-depth-32 capture below is retained as a separate Python
-comparison. It used ten runs, the same trace and node count, a 30-second
-interval, and reservation depth 32; it was not rerun on November 12.
+Five further runs with the same trace and settings added the Python reference
+(`--with-python-reference`). Each run times circular and Python and compares
+their schedules.
 
 | Implementation | Time (s) | vs circular | Correctness |
 | --- | ---: | ---: | --- |
-| `circular` | 0.2455 ± 0.0866 | 1.00× | periodic scheduler only |
-| Python hybrid reference | 77.7686 ± 0.4932 | 316.78× | PASS |
+| `circular` | 0.3042 ± 0.0026 | 1.00× | baseline |
+| Python hybrid reference | 134.9766 ± 0.0683 | 443.71× | PASS |
+
+These replace the earlier Python comparison, which used queue depth 32.
 
 Reproduce the current benchmark modes with:
 
@@ -151,22 +156,21 @@ tests/benchmark_wait_queues.sh --backfill-policy hybrid \
   tests/test_traces/scale/huge_10000jobs.csv
 
 # Periodic hybrid backfill. This measures the circular C++ scheduler; the
-# Python oracle is skipped by default because it is impractically slow on
-# long periodic traces.
+# Python oracle is skipped by default.
 tests/benchmark_wait_queues.sh --backfill-policy hybrid \
   --backfill-interval 30 \
   --reservation-depth 32 \
   --backfill-queue-depth 500 \
   tests/test_traces/scale/huge_10000jobs.csv
 
-# Optional periodic Python differential check on a smaller trace. It can
-# still take substantially longer than the C++ run.
+# Periodic hybrid backfill with the Python oracle on the same trace and
+# settings. Each run took about 135 s on dane.
 tests/benchmark_wait_queues.sh --backfill-policy hybrid \
   --backfill-interval 30 \
   --reservation-depth 32 \
-  --backfill-queue-depth 32 \
+  --backfill-queue-depth 500 \
   --with-python-reference \
-  tests/test_traces/scale/huge_2000jobs.csv
+  tests/test_traces/scale/huge_10000jobs.csv
 
 # Periodic conservative benchmark: 30 s, protect planned waiting jobs,
 # and examine a 500-job prefix
@@ -176,9 +180,9 @@ tests/benchmark_wait_queues.sh --backfill-policy conservative \
 ```
 
 For every positive `--backfill-interval`, the benchmark skips the Python
-reference unless `--with-python-reference` is supplied. This keeps the normal
-10,000-job periodic benchmark practical; use the opt-in check only with a
-small trace.
+reference unless `--with-python-reference` is supplied. On the 10,000-job
+trace, the Python reference takes about 135 s per run on dane, against about
+0.3 s for circular.
 
 Run the same benchmark with:
 

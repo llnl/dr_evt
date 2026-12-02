@@ -1,0 +1,438 @@
+{
+  "capture_date": "2026-12-01",
+  "machine": "LLNL dane",
+  "build": "validation/bench branch checkout used for the December 1 benchmarks",
+  "revision": null,
+  "compiler_and_flags": null,
+  "provenance_note": "The logs do not identify the exact revision, compiler, or flags. periodic-hybrid-python samples were transcribed from the contributor's summary of those five files; the other modes were parsed from the captured logs.",
+  "timing": "end-to-end wall-clock seconds; source logs have 0.001-second precision",
+  "correctness": "All 40 captured invocations report PASS. periodic-hybrid skips the Python reference; periodic-hybrid-python runs it with --with-python-reference on the same trace and settings. Periodic runs have no deque variant.",
+  "benchmarks": {
+    "conservative": {
+      "source_files": [
+        "conservative-1.txt",
+        "conservative-2.txt",
+        "conservative-3.txt",
+        "conservative-4.txt",
+        "conservative-5.txt"
+      ],
+      "samples_seconds": {
+        "deque": [
+          1.169,
+          1.17,
+          1.167,
+          1.163,
+          1.165
+        ],
+        "circular": [
+          1.156,
+          1.153,
+          1.155,
+          1.153,
+          1.155
+        ],
+        "python ref.": [
+          59.545,
+          59.669,
+          59.587,
+          59.553,
+          59.572
+        ]
+      },
+      "settings": {
+        "Trace": "tests/test_traces/scale/huge_2000jobs.csv",
+        "Total nodes": "500",
+        "Queue depth": "2000",
+        "Backfill interval": "0"
+      },
+      "summary": {
+        "deque": {
+          "runs": 5,
+          "mean_seconds": 1.1668,
+          "population_stddev_seconds": 0.002561249694973114
+        },
+        "circular": {
+          "runs": 5,
+          "mean_seconds": 1.1544,
+          "population_stddev_seconds": 0.0011999999999999715
+        },
+        "python ref.": {
+          "runs": 5,
+          "mean_seconds": 59.5852,
+          "population_stddev_seconds": 0.04439099007681506
+        }
+      }
+    },
+    "easy": {
+      "source_files": [
+        "easy-1.txt",
+        "easy-2.txt",
+        "easy-3.txt",
+        "easy-4.txt",
+        "easy-5.txt",
+        "easy-6.txt",
+        "easy-7.txt",
+        "easy-8.txt",
+        "easy-9.txt",
+        "easy-10.txt"
+      ],
+      "samples_seconds": {
+        "deque": [
+          0.364,
+          0.365,
+          0.365,
+          0.369,
+          0.368,
+          0.364,
+          0.365,
+          0.365,
+          0.364,
+          0.363
+        ],
+        "multimap": [
+          4.401,
+          4.368,
+          4.437,
+          4.489,
+          4.385,
+          4.994,
+          5.133,
+          4.383,
+          4.372,
+          4.379
+        ],
+        "circular": [
+          0.323,
+          0.321,
+          0.322,
+          0.321,
+          0.322,
+          0.326,
+          0.322,
+          0.321,
+          0.321,
+          0.321
+        ],
+        "python ref.": [
+          12.493,
+          12.463,
+          12.462,
+          12.419,
+          12.451,
+          12.533,
+          12.418,
+          12.446,
+          12.447,
+          12.433
+        ],
+        "block-4": [
+          1.406,
+          1.406,
+          1.41,
+          1.408,
+          1.406,
+          1.406,
+          1.405,
+          1.408,
+          1.409,
+          1.405
+        ],
+        "block-8": [
+          1.455,
+          1.452,
+          1.46,
+          1.452,
+          1.458,
+          1.462,
+          1.469,
+          1.457,
+          1.457,
+          1.457
+        ],
+        "block-16": [
+          1.56,
+          1.559,
+          1.56,
+          1.556,
+          1.56,
+          1.561,
+          1.559,
+          1.559,
+          1.561,
+          1.563
+        ],
+        "block-32": [
+          1.82,
+          1.823,
+          1.826,
+          1.824,
+          1.822,
+          1.827,
+          1.824,
+          1.823,
+          1.825,
+          1.827
+        ],
+        "block-64": [
+          2.582,
+          2.583,
+          2.585,
+          2.58,
+          2.58,
+          2.581,
+          2.581,
+          2.579,
+          2.58,
+          2.58
+        ],
+        "block-128": [
+          4.275,
+          4.281,
+          4.274,
+          4.272,
+          4.275,
+          4.271,
+          4.276,
+          4.273,
+          4.274,
+          4.274
+        ],
+        "block-256": [
+          7.272,
+          7.27,
+          7.273,
+          7.276,
+          7.274,
+          7.348,
+          7.272,
+          7.273,
+          7.273,
+          7.271
+        ]
+      },
+      "settings": {
+        "Trace": "tests/test_traces/scale/huge_10000jobs.csv",
+        "Total nodes": "500"
+      },
+      "summary": {
+        "deque": {
+          "runs": 10,
+          "mean_seconds": 0.36519999999999997,
+          "population_stddev_seconds": 0.0017776388834631193
+        },
+        "multimap": {
+          "runs": 10,
+          "mean_seconds": 4.5341,
+          "population_stddev_seconds": 0.26876586464802404
+        },
+        "circular": {
+          "runs": 10,
+          "mean_seconds": 0.322,
+          "population_stddev_seconds": 0.0014832396974191339
+        },
+        "python ref.": {
+          "runs": 10,
+          "mean_seconds": 12.4565,
+          "population_stddev_seconds": 0.033058281867029894
+        },
+        "block-4": {
+          "runs": 10,
+          "mean_seconds": 1.4069,
+          "population_stddev_seconds": 0.0016401219466856624
+        },
+        "block-8": {
+          "runs": 10,
+          "mean_seconds": 1.4579,
+          "population_stddev_seconds": 0.0047423622805517675
+        },
+        "block-16": {
+          "runs": 10,
+          "mean_seconds": 1.5598,
+          "population_stddev_seconds": 0.0017204650534085061
+        },
+        "block-32": {
+          "runs": 10,
+          "mean_seconds": 1.8241,
+          "population_stddev_seconds": 0.0021189620100416874
+        },
+        "block-64": {
+          "runs": 10,
+          "mean_seconds": 2.5811,
+          "population_stddev_seconds": 0.0016999999999999643
+        },
+        "block-128": {
+          "runs": 10,
+          "mean_seconds": 4.2745,
+          "population_stddev_seconds": 0.0025787593916454564
+        },
+        "block-256": {
+          "runs": 10,
+          "mean_seconds": 7.2802,
+          "population_stddev_seconds": 0.022653035116734357
+        }
+      }
+    },
+    "hybrid": {
+      "source_files": [
+        "hybrid-1.txt",
+        "hybrid-2.txt",
+        "hybrid-3.txt",
+        "hybrid-4.txt",
+        "hybrid-5.txt",
+        "hybrid-6.txt",
+        "hybrid-7.txt",
+        "hybrid-8.txt",
+        "hybrid-9.txt",
+        "hybrid-10.txt"
+      ],
+      "samples_seconds": {
+        "deque": [
+          0.098,
+          0.091,
+          0.09,
+          0.091,
+          0.092,
+          0.09,
+          0.092,
+          0.095,
+          0.091,
+          0.09
+        ],
+        "circular": [
+          0.089,
+          0.09,
+          0.09,
+          0.088,
+          0.088,
+          0.09,
+          0.092,
+          0.095,
+          0.09,
+          0.092
+        ],
+        "python ref.": [
+          2.995,
+          2.988,
+          2.985,
+          2.984,
+          2.978,
+          2.978,
+          2.983,
+          2.977,
+          2.978,
+          2.989
+        ]
+      },
+      "settings": {
+        "Trace": "tests/test_traces/scale/huge_10000jobs.csv",
+        "Total nodes": "500",
+        "Reservation depth": "32",
+        "Queue depth": "32",
+        "Backfill interval": "0"
+      },
+      "summary": {
+        "deque": {
+          "runs": 10,
+          "mean_seconds": 0.092,
+          "population_stddev_seconds": 0.0024494897427831805
+        },
+        "circular": {
+          "runs": 10,
+          "mean_seconds": 0.0904,
+          "population_stddev_seconds": 0.0020099751242241798
+        },
+        "python ref.": {
+          "runs": 10,
+          "mean_seconds": 2.9835000000000003,
+          "population_stddev_seconds": 0.005643580423808946
+        }
+      }
+    },
+    "periodic-hybrid": {
+      "source_files": [
+        "periodic-hybrid-1.txt",
+        "periodic-hybrid-2.txt",
+        "periodic-hybrid-3.txt",
+        "periodic-hybrid-4.txt",
+        "periodic-hybrid-5.txt",
+        "periodic-hybrid-6.txt",
+        "periodic-hybrid-7.txt",
+        "periodic-hybrid-8.txt",
+        "periodic-hybrid-9.txt",
+        "periodic-hybrid-10.txt"
+      ],
+      "samples_seconds": {
+        "circular": [
+          0.307,
+          0.297,
+          0.297,
+          0.297,
+          0.298,
+          0.296,
+          0.297,
+          0.298,
+          0.297,
+          0.297
+        ]
+      },
+      "settings": {
+        "Trace": "tests/test_traces/scale/huge_10000jobs.csv",
+        "Total nodes": "500",
+        "Reservation depth": "32",
+        "Queue depth": "500",
+        "Backfill interval": "30"
+      },
+      "summary": {
+        "circular": {
+          "runs": 10,
+          "mean_seconds": 0.2981,
+          "population_stddev_seconds": 0.00301496268633627
+        }
+      }
+    },
+    "periodic-hybrid-python": {
+      "source_files": [
+        "periodic-hybrid-python-1.txt",
+        "periodic-hybrid-python-2.txt",
+        "periodic-hybrid-python-3.txt",
+        "periodic-hybrid-python-4.txt",
+        "periodic-hybrid-python-5.txt"
+      ],
+      "samples_seconds": {
+        "circular": [
+          0.303,
+          0.304,
+          0.304,
+          0.301,
+          0.309
+        ],
+        "python ref.": [
+          134.953,
+          135.069,
+          134.894,
+          134.923,
+          135.044
+        ]
+      },
+      "settings": {
+        "Trace": "tests/test_traces/scale/huge_10000jobs.csv",
+        "Total nodes": "500",
+        "Reservation depth": "32",
+        "Queue depth": "500",
+        "Backfill interval": "30"
+      },
+      "summary": {
+        "circular": {
+          "runs": 5,
+          "mean_seconds": 0.30419999999999997,
+          "population_stddev_seconds": 0.002638181191654586
+        },
+        "python ref.": {
+          "runs": 5,
+          "mean_seconds": 134.9766,
+          "population_stddev_seconds": 0.06831280992610116
+        }
+      }
+    }
+  }
+}
