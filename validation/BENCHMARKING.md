@@ -89,20 +89,20 @@ saved DR_EVT commands N times for more DR_EVT samples.
 
 ## Provisional results
 
-These results are provisional: they will be replaced by results on the target
-platform, Dane. Each run is a benchmark of the 2,000-job Lassen workload, with
-one plain simulator run of DR_EVT per native run.
+Each run is a benchmark of the 2,000-job Lassen workload, with one plain
+simulator run of DR_EVT per native run.
 
 Speedup is mean native time divided by median DR_EVT time, the same
-calculation `summarize` prints. The Dane column is the cluster runs (3 per
-case); their platform is not yet confirmed as Dane.
+calculation `summarize` prints. The Dane measurements include 3 runs per case.
+Output sizes use decimal MB (1 MB = 1,000,000 bytes); their scope is explained
+below.
 
-| Case | Dane speedup (runs) | MacBook speedup (runs) |
-|---|---:|---:|
-| Slurm capacity | 7,178× (3) | 5,756× (2) |
-| Slurm placement | 1,789× (3) | 2,271× (1) |
-| OpenPBS capacity | 1,509× (3) | 838× (1) |
-| OpenPBS placement | 61× (3) | 41× (1) |
+| Case | Dane speedup (runs) | MacBook speedup (runs) | Dane case-folder size/run | DR_EVT schedule size/run |
+|---|---:|---:|---:|---:|
+| Slurm capacity | 7,178× (3) | 5,756× (2) | 1.72 MB | 0.117 MB |
+| Slurm placement | 1,789× (3) | 2,271× (1) | 1.73 MB | 0.117 MB |
+| OpenPBS capacity | 1,509× (3) | 838× (1) | 0.55 MB | 0.117 MB |
+| OpenPBS placement | 61× (3) | 41× (1) | 0.72 MB | 0.117 MB |
 
 MacBook native times for reference: Slurm capacity 418 s, Slurm placement
 435 s, OpenPBS capacity 222 s, OpenPBS placement 192 s. Slurm capacity differed
@@ -138,8 +138,31 @@ run. Report Slurm capacity differences per run, not as a single fixed number.
 
 ## Data produced per run
 
-To be measured on Dane for each mode, with `du -sh` on each case folder
-(`/data/<case>-<n>/lassen-*`). In correctness runs, the largest outputs are
-Slurm's per-step state file (`snapshots.jsonl`), OpenPBS's scheduler log
-(`native.log`), and, for placement, the DR_EVT test driver's snapshots
-(`stdout.jsonl`).
+The reported Dane benchmark case-folder sizes are:
+
+| Case | Case-folder size/run (bytes) | DR_EVT schedule size/run (bytes) |
+|---|---:|---:|
+| Slurm capacity | 1,715,966–1,715,968 | 117,093 |
+| Slurm placement | 1,732,776–1,732,777 | 117,093 |
+| OpenPBS capacity | 549,664–549,667 | 117,093 |
+| OpenPBS placement | 717,346 | 117,093 |
+
+Case-folder totals include saved inputs, native output, the DR_EVT schedule,
+and harness reports and metadata. They are not measurements of native
+scheduler output alone. These are logical file sizes, not allocated disk
+space as reported by `du -sh`.
+
+DR_EVT writes only its 2,000-job schedule in benchmark mode:
+`dr_evt-schedule.csv` for Slurm and `dr_evt.csv` for OpenPBS. Each is exactly
+117,093 bytes (0.117093 MB, approximately 114.35 KiB), verified in all five
+saved local benchmark runs under `slurm/results/bench-test-20261201/`.
+Their `jobs.csv` inputs are byte-identical, and each saved command uses its
+native comparison's corresponding simulator settings. The resource trace,
+stdout, and stderr are discarded. The size is expected to be the same on
+Dane with the same input, configuration, simulator version, and CSV format;
+the DR_EVT byte count here was measured from the local artifacts.
+
+Correctness runs produce additional output, chiefly Slurm's per-step state
+file (`snapshots.jsonl`), OpenPBS's scheduler log (`native.log`), and, for
+placement, the DR_EVT test driver's snapshots (`stdout.jsonl`). The benchmark
+sizes above do not describe correctness runs.
