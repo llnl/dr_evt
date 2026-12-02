@@ -896,6 +896,16 @@ set_target_properties(multi_system_backfill_sim-bin PROPERTIES
   CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}")
 list(APPEND DR_EVT_EXEC_TARGETS multi_system_backfill_sim-bin)
 
+# Local endpoint shared by the RabbitMQ allocation experiment. AMQP remains
+# in its Python transport bridge; the binary has no broker or MPI dependency.
+add_executable(emu_dispatch_endpoint-bin experimental/emu_dispatch/cpp_endpoint.cpp)
+target_include_directories(emu_dispatch_endpoint-bin PRIVATE
+  ${CMAKE_BINARY_DIR} ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(emu_dispatch_endpoint-bin PRIVATE dr_evt)
+set_target_properties(emu_dispatch_endpoint-bin PROPERTIES
+  OUTPUT_NAME emu_dispatch_endpoint)
+list(APPEND DR_EVT_EXEC_TARGETS emu_dispatch_endpoint-bin)
+
 # MPI streaming test (requires MPI)
 # Only search for MPI for this test - dr_evt library itself has no MPI dependency
 find_package(MPI)
@@ -1082,6 +1092,18 @@ if(DR_EVT_WITH_UNIT_TESTING)
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_swf_tests.sh
       $<TARGET_FILE:sim-bin>)
   if(Python3_Interpreter_FOUND)
+    add_test(NAME test_emu_dispatch_core
+      COMMAND ${Python3_EXECUTABLE} -m unittest discover
+        -s ${CMAKE_CURRENT_SOURCE_DIR}/experimental/emu_dispatch/tests
+        -p test_core.py -v)
+    add_test(NAME test_emu_dispatch_cpp
+      COMMAND ${CMAKE_COMMAND} -E env
+        EMU_CPP_ENDPOINT=$<TARGET_FILE:emu_dispatch_endpoint-bin>
+        ${Python3_EXECUTABLE} -m unittest discover
+        -s ${CMAKE_CURRENT_SOURCE_DIR}/experimental/emu_dispatch/tests
+        -p test_cpp_endpoint.py -v)
+    set_tests_properties(test_emu_dispatch_core test_emu_dispatch_cpp PROPERTIES
+      LABELS "unit;experimental;emu-dispatch")
     add_test(
       NAME test_trace_tools
       COMMAND ${CMAKE_COMMAND} -E env

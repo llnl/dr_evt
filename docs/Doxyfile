@@ -20,7 +20,10 @@ INPUT                  = src/ \
                          src/trace/ \
                          src/utils/ \
                          python/dr_evt_bindings.cpp \
-                         experimental/multi-cluster-bf/multi_system_backfill_scheduler.hpp
+                         experimental/multi-cluster-bf/multi_system_backfill_scheduler.hpp \
+                         experimental/multi-cluster/dispatch_policy.hpp \
+                         experimental/multi-cluster/simulation_endpoint.hpp \
+                         experimental/emu_dispatch/cpp_endpoint.cpp
 FILE_PATTERNS          = *.hpp *.cpp *.tpp *.md
 EXTENSION_MAPPING      = tpp=C++
 INCLUDE_PATH           = src/

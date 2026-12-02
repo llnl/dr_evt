@@ -1,0 +1,22 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4.1-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: emu
+      RABBITMQ_DEFAULT_PASS: emu-local-test
+      RABBITMQ_DEFAULT_VHOST: emu-test
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  test:
+    build:
+      context: ../..
+      dockerfile: experimental/emu_dispatch/Dockerfile
+    environment:
+      EMU_AMQP_URL: amqp://emu:emu-local-test@rabbitmq:5672/emu-test
+      EMU_CPP_ENDPOINT: /build/emu_dispatch_endpoint
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
