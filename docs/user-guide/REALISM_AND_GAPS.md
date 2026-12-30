@@ -11,7 +11,7 @@ in [Simulation Validation](SCHEDULER_VALIDATION.md).
 
 **Examination depth Q** limits counted waiting-job evaluations:
 `--backfill_queue_depth` for backfill, or `--dispatch_queue_depth` for the
-whole fixed-periodic placement prefix. **Reservation depth R** separately
+whole fixed periodic dispatch prefix. **Reservation depth R** separately
 limits protected waiting jobs. A reservation can consume both counts;
 per-pass versus per-timestamp counter resets are described below.
 
@@ -32,9 +32,10 @@ failure counting and the guard's assumptions.
 | `--resource_model capacity` | Interchangeable capacity counts over time, including reservations and scheduled capacity changes | No node identities, topology, or per-resource constraints |
 | `--resource_model placement` | Exact exclusive whole-node identities in one homogeneous pool, including running allocations and waiting-job reservations | No cores, GPUs, GRES, heterogeneous node features, or shared-node allocation |
 
-Placement is integrated into circular FCFS scheduling for event-driven
-dispatch, separate periodic backfill, and fixed-periodic passes. Low- and
-high-ID ordering are available generally. Separate periodic placement also
+Placement is integrated into circular and deque FCFS scheduling for
+event-driven dispatch and separate periodic backfill. Fixed periodic dispatch
+(`--dispatch_interval`) and `--per_pass_accounting` require capacity mode.
+Low- and high-ID ordering are available generally. Separate periodic placement also
 provides the flat-topology contiguous-run best fit used by the tested default
 Slurm configuration. Exact placement is therefore supported behavior, not only
 a validation oracle, but its agreement claims remain limited to the homogeneous
@@ -89,8 +90,8 @@ dispatch retries every tick while jobs wait, regardless of the flag.
 Periodic hybrid/conservative backfill also checks capacity at each candidate's
 end timestamp, representing Slurm's endpoint rule. With
 `--resource_model placement`, the same rule requires each selected node to be
-free at that timestamp. Event-driven and fixed
-periodic placement retain half-open fits, as needed for Fluxion and Spur.
+free at that timestamp. Event-driven scheduling and fixed periodic dispatch
+retain half-open fits, as needed for Fluxion and Spur.
 The [endpoint explanation](SCHEDULER_LOOPS.md#shared-terms) defines both rules;
 the [Slurm validation](SLURM_VALIDATION.md)
 measures their effect.
@@ -172,13 +173,13 @@ pool; IBM's rule concerns borrowed reserved slots.
 ## Out of scope
 
 The built-in model uses one homogeneous pool with FCFS, SJF, or LJF ordering in
-capacity mode; exact placement currently uses circular FCFS. It does not model
-multifactor priority (age, fair share, QOS), preemption, dependencies and
+capacity mode; exact placement uses FCFS with a circular or deque queue. It
+does not model multifactor priority (age, fair share, QOS), preemption, dependencies and
 arrays, per-user/account limits, multiple partitions, node failures, or
 arbitrary topology. Exact whole-node placement is available through
-`--resource_model placement` with event-driven, separate-periodic, or
-fixed-periodic scheduling; it does not model core/GPU topology, GRES,
-heterogeneous features, or shared-node resources.
+`--resource_model placement` with event-driven scheduling or separate periodic
+backfill; it does not model core/GPU topology, GRES, heterogeneous features, or
+shared-node resources.
 With periodic backfill it reproduces Slurm's flat-topology best-fit node
 choice for equal-weight, one-CPU exclusive nodes; Slurm node weights,
 `pack_serial_at_end`, least-loaded or busy-node preference, non-flat topology
@@ -190,8 +191,10 @@ timers used only for those purposes need no simulation equivalent.
 
 DR_EVT placement retains exact node reservations, but does not model Fluxion's
 resource graph, graph matching criteria, or heterogeneous hierarchy. The
-historical 2,000-job Fiction comparison used capacity mode and therefore did
-not emit node IDs or reproduce Fluxion's node-bound reservations. The separate
+2,000-job Fiction comparison covers both modes: capacity mode does not reproduce
+Fluxion's node-bound reservations, while placement mode starts 82.5% of the jobs
+within one minute of Fluxion. Placement supports only `lonodex`- and
+`hinodex`-style node order, not Fluxion's `firstnodex`. The separate
 placement oracle covers a narrower homogeneous whole-node mapping. Its FCFS
 capacity comparison uses `sched-simple`, with Fluxion unloaded.
 

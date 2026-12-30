@@ -11,7 +11,7 @@ so agreement applies only to the tested workloads and settings.
 
 | Native scheduler and configuration | DR_EVT priority policy and backfill | Recorded result for 2,000 Lassen jobs |
 |---|---|---|
-| [Flux-Fiction](FLUX_VALIDATION.md): Fluxion, hybrid backfill | `fcfs`, event-driven hybrid backfill | Different starts; a four-job example isolates specific-node reservations |
+| [Flux-Fiction](FLUX_VALIDATION.md): Fluxion, hybrid backfill | `fcfs`, event-driven hybrid backfill | Placement: 82.5% of starts within 1 minute, 97.8% within 10 minutes; capacity: 11.8% and 31.1%; a four-job example isolates specific-node reservations |
 | [Slurm](SLURM_VALIDATION.md): capacity with `bf_licenses`; default-Slurm placement | `fcfs`, periodic hybrid backfill | Placement: 0 start and 0 node differences; capacity: 2 order-dependent start differences |
 | [OpenPBS](OPENPBS_VALIDATION.md): strict FCFS with one-second forecast groups | `fcfs_1s_evt_group`, event-driven hybrid backfill | Capacity: 0 schedule differences; placement: 0 schedule and 0 node differences |
 

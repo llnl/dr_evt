@@ -181,11 +181,10 @@ reference. See the
 Select `--resource_model placement` in the simulator, `resource_model` in
 protobuf configuration/InitRequest, or `SimParams.resource_model` in Python.
 Capacity remains the default. Placement supports whole-node exclusive resources
-with circular FCFS queues, static inventory and exact planning times.
-Event-driven scheduling, separate periodic backfill, and fixed-periodic passes
-are supported. Custom schedulers, replay warm start, capacity schedules, and
-rounded planning times are rejected explicitly; per-pass accounting remains an
-event-driven-only option.
+with circular or deque FCFS queues, static inventory and exact planning times.
+Event-driven scheduling and separate periodic backfill are supported. Fixed
+periodic dispatch, per-pass accounting, custom schedulers, replay warm start,
+capacity schedules, and rounded planning times are rejected explicitly.
 
 With a positive backfill interval, the placement scheduler uses a fresh
 waiting-job-only profile per timer cycle. Running allocations supply current
