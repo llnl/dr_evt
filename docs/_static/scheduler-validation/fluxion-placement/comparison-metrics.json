@@ -1,5 +1,5 @@
 {
-  "case": "lassen-756-01_jobs_2000",
+  "case": "jobs_jobs_2000",
   "jobs": 2000,
   "capacity": 756,
   "per_pass_accounting": false,
@@ -7,62 +7,62 @@
   "queue_depth": 64,
   "window_seconds": [
     0.0,
-    146492.061
+    146488.144
   ],
   "waiting_seconds": {
     "dr_evt": {
       "min": 0.0,
-      "mean": 37959.142712,
-      "median": 48135.5415,
-      "p95": 58186.73855,
-      "max": 66265.719
+      "mean": 37950.634937999996,
+      "median": 48156.8905,
+      "p95": 58186.730599999995,
+      "max": 66502.987
     },
     "fiction": {
       "min": 0.0,
-      "mean": 37965.6240515,
-      "median": 48108.1895,
-      "p95": 58157.163799999995,
-      "max": 66265.719
+      "mean": 37964.3745065,
+      "median": 48156.878000000004,
+      "p95": 58286.651,
+      "max": 66263.783
     }
   },
   "utilization_percent": {
-    "dr_evt": 73.41506181343215,
-    "fiction": 73.41506181343208
+    "dr_evt": 73.41598734202937,
+    "fiction": 73.50327463023834
   },
   "utilization_window": "first arrival to each scheduler own last completion",
   "shared_window_utilization_percent": {
-    "dr_evt": 73.41506181343215,
-    "fiction": 73.41506181343208
+    "dr_evt": 73.41598734202937,
+    "fiction": 73.415987319455
   },
   "makespan_seconds": {
-    "dr_evt": 146492.061,
-    "fiction": 146492.061
+    "dr_evt": 146488.144,
+    "fiction": 146314.185
   },
   "resource_area_node_seconds": {
-    "dr_evt": 81305711.27400006,
-    "fiction": 81305711.27399999
+    "dr_evt": 81304562.246,
+    "fiction": 81304562.221
   },
-  "area_between_curves_node_seconds": 238022.04199999856,
-  "normalized_area_between_curves": 0.0021492220721740615,
+  "area_between_curves_node_seconds": 179001.7370000002,
+  "normalized_area_between_curves": 0.0016163409401346136,
   "absolute_wait_difference_seconds": {
     "min": 0.0,
-    "mean": 61.14350249999984,
+    "mean": 37.71948849999985,
     "median": 0.0,
-    "p95": 245.7651499999978,
-    "max": 8216.683000000005
+    "p95": 166.39599999999336,
+    "max": 5085.611999999994
   },
   "waiting_time_difference_definition": "fiction waiting time minus dr_evt waiting time",
   "signed_wait_difference_seconds": {
-    "min": -8216.683000000005,
-    "mean": 6.481339499999893,
+    "min": -1750.2770000000019,
+    "mean": 13.739568499999983,
     "median": 0.0,
-    "p95": 139.29390000000058,
-    "max": 3557.330999999991
+    "p95": 40.963999999992666,
+    "max": 5085.611999999994
   },
   "waiting_time_difference_job_counts": {
-    "negative_fiction_waits_less": 384,
-    "zero_equal_waiting": 1351,
-    "positive_fiction_waits_more": 265
+    "negative_fiction_waits_less": 142,
+    "zero_equal_waiting": 1709,
+    "positive_fiction_waits_more": 149
   },
   "native_duplicate_owners": 0,
   "reference_replay_differing_jobs": []

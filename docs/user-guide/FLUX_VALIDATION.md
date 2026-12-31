@@ -2,8 +2,8 @@
 
 Fiction drives simulated arrivals and completions through native Flux schedulers.
 FCFS without backfill matches all 2,000 Lassen job starts and completions.
-Hybrid backfill with exact placement starts 82.5% of the same jobs within one
-minute of Fluxion. With capacity counts only, starts differ more; a four-job
+Hybrid backfill with exact placement and modified Lassen durations starts 92%
+of jobs within one minute of Fluxion. With capacity counts only, starts differ more; a four-job
 example isolates the effect of reservations tied to specific nodes.
 
 ## Workload and configuration
@@ -13,8 +13,9 @@ example isolates the effect of reservations tied to specific nodes.
 | FCFS without backfill | `sched-simple`; Fluxion is unloaded |
 | Hybrid backfill | Fluxion |
 
-Both recorded-workload comparisons with Fiction use the
-[common 2,000-job Lassen workload](SCHEDULER_VALIDATION.md#lassen-workload).
+The comparisons use the first 2,000 jobs from the
+[common Lassen workload](SCHEDULER_VALIDATION.md#lassen-workload).
+The hybrid placement run modifies durations as described below.
 Each node has one core and jobs allocate whole nodes. The current checked-in
 fixture uses absolute Unix arrivals; time limits and actual durations are
 unchanged.
@@ -93,30 +94,59 @@ available node counts over time, without node-specific reservations. Placement
 mode (`--resource_model placement --placement_order low`) assigns and reserves
 particular nodes, lowest node ID first.
 
-All runs use the same resource area, and all **2,920 native snapshots** pass
+The capacity run uses the original durations. Its 2,920 native snapshots pass
 capacity and ownership checks.
 
-| Metric | DR_EVT capacity | DR_EVT placement | Fiction |
-|---|---:|---:|---:|
-| Mean waiting time | 10.1647 h | 10.5442 h | 10.5460 h |
-| Makespan | 40.2895 h | 40.6922 h | 40.6922 h |
-| Area under resource curve | 81,305,711.274 node-seconds | 81,305,711.274 node-seconds | 81,305,711.274 node-seconds |
-| Utilization | 74.1489% | 73.4151% | 73.4151% |
-| Process runtime | 0.061328 s (median of 5 runs) | Not measured under the common method | 376.8174 s |
+| Metric, original durations | DR_EVT capacity | Fiction |
+|---|---:|---:|
+| Mean waiting time | 10.1647 h | 10.5460 h |
+| Makespan | 40.2895 h | 40.6922 h |
+| Area under resource curve | 81,305,711.274 node-seconds | 81,305,711.274 node-seconds |
+| Utilization | 74.1489% | 73.4151% |
+| Process runtime | 0.061328 s (median of 5 runs) | 376.8174 s |
+
+The updated placement run gives both simulators the same modified durations:
+add `0.00001 * (zero_based_job_id + 1)` seconds, subtracting one second first
+where needed to stay within the limit. This cuts 264 jobs; arrivals and limits
+stay unchanged. The offsets separate tied completions, allowing DR_EVT to
+schedule between them as Fluxion can. Later completion times can still coincide.
+
+| Metric, modified durations | DR_EVT placement | Fiction |
+|---|---:|---:|
+| Mean waiting time | 10.5418 h | 10.5457 h |
+| Makespan | 40.6912 h | 40.6428 h |
+| Area under resource curve | 81,304,562.246 node-seconds | 81,304,562.221 node-seconds |
+| Utilization | 73.4160% | 73.5033% |
+| Process runtime (single run) | 0.6013 s | 387.0241 s |
 
 Job start times compared with Fiction:
 
-| Difference from Fiction | DR_EVT capacity | DR_EVT placement |
+| Difference from Fiction | Capacity, original durations | Placement, modified durations |
 |---|---:|---:|
-| Same start (millisecond output) | 154 jobs | 1,351 jobs |
-| Within 1 minute | 235 jobs (11.8%) | 1,650 jobs (82.5%) |
-| Within 10 minutes | 621 jobs (31.1%) | 1,956 jobs (97.8%) |
-| Mean absolute difference | 1,546.3 s | 61.1 s |
-| Largest absolute difference | 13,698.8 s | 8,216.7 s |
-| Area between resource curves | 2,947,190.112 node-seconds (2.6612%) | 238,022.042 node-seconds (0.2149%) |
+| Same start (millisecond output) | 154 jobs | 1,709 jobs (85.45%) |
+| Within 1 minute | 235 jobs (11.8%) | 1,840 jobs (92%) |
+| Within 10 minutes | 621 jobs (31.1%) | 1,965 jobs (98.25%) |
+| Mean absolute difference | 1,546.3 s | 37.7195 s |
+| Largest absolute difference | 13,698.8 s | 5,085.612 s |
+| Area between resource curves | 2,947,190.112 node-seconds (2.6612%) | 179,001.737 node-seconds (0.1616%) |
 
-Exact placement therefore accounts for most of the capacity-mode difference in
-this workload. The cause of the remaining differences has not been isolated.
+The earlier placement run had 1,351 matching starts (67.55%). The updated run
+has 358 more. Normal Fiction's clock still advances while Fluxion works, so
+processing-time variation can affect reservations. This single comparison
+cannot assign all the improvement to offsets. Event-time planning and batch
+fencing are disabled, and queue-depth accounting is unchanged. The capacity
+and placement columns use different durations, so they do not isolate placement
+alone.
+
+All 2,000 jobs completed, and 2,953 native ownership snapshots passed capacity,
+ownership, duration, and resource-area audits. Optional reservation snapshots
+were skipped after their lookups caused an earlier attempt to time out after
+30 minutes. Resource/job CSV audits allow discrepancies only in contiguous
+windows of at most one millisecond for adjacent rounding; longer discrepancies
+fail. Start equality uses rounded millisecond values. The
+[provenance](../_static/scheduler-validation/fluxion-placement/provenance.json)
+records the input hashes and audit settings. Single-run process times exclude
+installation and copying and do not use the repeated benchmark method above.
 
 The fresh native hybrid timing run reproduced the published schedule and
 passed all 2,920 snapshot audits. Its [timing record](../_static/scheduler-validation/performance/native-hybrid.json)
@@ -130,17 +160,17 @@ its percentage divides by `nodes × shared window duration`. Native ownership
 checks separately rule out jobs claiming the same node.
 
 :::{figure} ../_static/scheduler-validation/fluxion-placement/resource-curves.svg
-:alt: Full dr_evt exact-placement and Fiction allocated-node curves for hybrid backfill with reservation depth 32 and queue depth 64, showing nearly overlapping resource use over simulation time.
+:alt: Full dr_evt exact-placement and Fiction allocated-node curves for hybrid backfill with reservation depth 32 and queue depth 64, using modified Lassen durations, showing nearly overlapping resource use over simulation time.
 :width: 100%
 
-Hybrid backfill, DR_EVT placement mode: resource use nearly overlaps with Fiction.
+Hybrid backfill with modified Lassen durations: placement resource use nearly overlaps with Fiction.
 :::
 
 :::{figure} ../_static/scheduler-validation/fluxion-placement/comparison-metrics.svg
-:alt: Waiting-time and utilization comparison for the hybrid placement run, including fiction waiting time minus dr_evt waiting time; makespan and utilization are equal and most waiting times are identical.
+:alt: Waiting-time and utilization comparison for the hybrid placement run, including fiction waiting time minus dr_evt waiting time; most waiting times are identical, with small makespan and utilization differences.
 :width: 100%
 
-Hybrid backfill, DR_EVT placement mode: aggregate metrics and the distribution of
+Hybrid backfill with modified Lassen durations: placement metrics and
 waiting-time differences.
 :::
 
@@ -161,6 +191,76 @@ waiting-time differences.
 :::
 
 ## Divergence analysis
+
+### Simultaneous completions and Fiction's clock
+
+DR_EVT applies all events at one timestamp before scheduling. Job ends come
+first, then node releases, then job starts, with job ID breaking remaining ties.
+See [Event loop and scheduling](../dev/JOB_LIFECYCLE.md#event-loop-and-scheduling)
+and [DR_EVT's current loop](SCHEDULER_LOOPS.md#dr_evts-current-loop).
+Fluxion can schedule between notifications for two jobs that end at the same
+instant. It can therefore choose nodes while only the first job's release is
+visible, leading to different reservations and later starts.
+
+To test this effect, we changed actual durations by a small job-ID offset:
+`duration + 0.00001 * (id % 1000)`. For jobs at their time limit, we first
+subtracted one second so the offset kept the duration within the limit. Submit
+times and limits stayed unchanged, and both simulators used the same modified
+trace. This is a validation experiment, not a simulator option; the offset can
+leave ties when IDs repeat modulo 1000 or offsets accumulate through later
+starts. Shared completion times must be counted again after each run.
+
+Fractional times still determine when Fiction delivers completion events, even
+though Fluxion truncates its planning time to whole seconds. Separating ends
+lets DR_EVT schedule between them too. DR_EVT placement retains fractions when
+planning, so differences can still arise when a job finishes exactly at a
+reservation boundary.
+
+Fiction also lets its virtual clock advance while Fluxion works. Fluxion can
+then plan from a later second than the event that triggered scheduling. We
+compared normal Fiction with a test-only Fluxion module that plans from the
+event's whole-second time. In the tested traces, offsets alone greatly reduced
+differences caused by simultaneous completions, but did not remove divergence
+associated with clock advance. With both offsets and event-time planning, all
+compared waiting-job starts matched at the recorded precision. This result
+applies to these controlled Fiction tests; it does not establish identical node
+assignments or agreement with real Flux.
+
+### Deterministic validation with original durations
+
+An optional validation mode removes clock advance and intermediate scheduling
+between notifications in a same-time batch without changing job durations.
+Fiction already groups events by timestamp; the added boundary ensures Fluxion
+consumes that batch before scheduling. A test-only resource module uses the
+event's whole-second timestamp for planning while the virtual clock continues
+to run. The mode checks original durations, active clock instrumentation, and
+settled batch boundaries. With the original whole-second traces, every compared
+waiting-job start matched; repeat runs check reproducibility.
+
+This deliberately changes normal Fiction's timing behavior to allow comparison
+of scheduler policies. It is a modified validation reference, and does not test
+real Flux's asynchronous dispatch or the fidelity of normal Fiction's timing.
+Extra boundary RPCs, time-file reads, and audit writes can increase runtime;
+record its process time separately from normal Fiction. On a four-job
+simultaneous-completion control, five sequential pairs measured median process
+times of 1.335 s for normal Fiction and 1.747 s for the modified mode, about 31%
+additional runtime introduced to allow validation. These timings include
+process startup and replay, exclude builds and installation, and were measured
+while other trace replays ran. They are not an isolated benchmark or an overhead
+estimate for larger workloads. The
+[control evidence](https://github.com/LLNL/dr_evt/blob/main/validation/flux/evidence/deterministic-controls.json)
+records the repeats and build hashes. Queue-depth accounting,
+reservation limits, and node-selection rules remain unchanged.
+
+The mode accepts whole-second arrivals, limits, and durations and verifies that
+starts remain on that grid. It rejects fractional inputs; DR_EVT placement does
+not currently offer Fluxion's whole-second planning semantics for such traces.
+Small queue-depth settings can also expose a native Fluxion reservation-restart
+loop that does not become quiescent. The controlled comparisons therefore do
+not establish convergence for arbitrary queue and reservation depths. See the
+[Fiction harness](https://github.com/LLNL/dr_evt/blob/main/validation/flux/README.md)
+for the optional mode and its controls. The published normal-Fiction results
+above retain their original reference.
 
 ### Minimal reproducer for backfill start-time differences
 
@@ -233,7 +333,7 @@ python3 plot_comparison.py --plot-input plot-input.json
 ```
 
 To repeat the hybrid placement run, write the jobs saved in the hybrid
-[inputs](../_static/scheduler-validation/fluxion/plot-input.json) to a CSV, then
+[inputs](../_static/scheduler-validation/fluxion-placement/plot-input.json) to a CSV, then
 compare its start times with the `reference_schedule` in the same file:
 
 ```sh
