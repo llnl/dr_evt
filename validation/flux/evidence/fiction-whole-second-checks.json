@@ -1,0 +1,440 @@
+{
+  "purpose": "Verify whole-second planning-time control and repeatability for DR_EVT validation",
+  "scope": "Three repeats per mode; synthetic traces; no duration modification or injected delay",
+  "scheduler": {
+    "policy": "hybrid",
+    "queue_depth": 64,
+    "reservation_depth": 32,
+    "match_policy": "lonodex",
+    "whole_node_exclusive": true
+  },
+  "audit_columns": [
+    "saved event second assigned to planning time",
+    "system clock whole second"
+  ],
+  "sources_sha256": {
+    "validation/flux/deterministic/summarize_timing_checks.py": "f8d1be4dd8e136b66443bbe5ea267a9098532bdd97bf7ba429d5fdc6e845fe94",
+    "validation/flux/deterministic/test_fiction_timing.py": "098a4841258000312c1b62f126658b983f09d6e5067e19cc810563d9542932cf",
+    "validation/flux/deterministic/sitecustomize.py": "2331369ff19013cd9b56435b8173023b0bbf6f29ca31d086a1bbda165de4241f",
+    "validation/flux/deterministic/build.py": "458a24ccaaec7a9ef3ced3a518919799976c0da4405631cc82dfc6f9c6be0b8f"
+  },
+  "modules_sha256": {
+    "libsched-fluxion-resource-module.so": "f450eabc8c8916065c71fe63d454e170f7d067ceb47d8aa0b14740d1086128c9",
+    "sched-fluxion-qmanager.so": "cfff24c1d0014199f7526190e7d143609f3163d8763ed6dc096006c7d2e5f680"
+  },
+  "dr_evt_build": {
+    "simulator_sha256": "5af1b8af21118edc810096538573de420fcb2b5d122bb767275cde94d6d1cd0c",
+    "resource_model": "placement",
+    "placement_order": "low",
+    "runs_per_case": 3
+  },
+  "queue": {
+    "whole-second-queue-load": {
+      "jobs": 66,
+      "nodes": 4096,
+      "input_sha256": "ec4a4c168e11d50dd7da42052c2f9668d4ede67b4a8021450a4306622e8c0c95",
+      "dr_evt_identical_across_three_runs": true,
+      "repeatable_by_mode": {
+        "none": true,
+        "clock": true,
+        "both": true
+      },
+      "clock_and_both_identical": true,
+      "runs": {
+        "none-1": {
+          "matching_starts": 65,
+          "start_differences": [
+            {
+              "job": 65,
+              "fiction_start": 82.0,
+              "dr_evt_start": 1.0
+            }
+          ],
+          "logical_schedule_sha256": "bdc8310739ecfa3a86fa57777fb175b247d625f9d7aa69d6aa544153160c783a",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "b065fd6c42a2da3c2b6be74880973c803699137132ab031dab7c0d67449e6cb1",
+          "event_one_system_clock_on_selection": 4.726682,
+          "process_timing": {
+            "elapsed_seconds": 71.19598949101055,
+            "scope": "flux-fiction-run process launch through exit",
+            "scheduler_backend": "fluxion",
+            "deterministic_validation": false,
+            "event_time_validation": false
+          }
+        },
+        "clock-1": {
+          "matching_starts": 66,
+          "start_differences": [],
+          "logical_schedule_sha256": "1fc25e8f20515747b33b2748c2fedd5b88fa23bfddf838bccc52bd9ea10ffbcf",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "b065fd6c42a2da3c2b6be74880973c803699137132ab031dab7c0d67449e6cb1",
+          "event_one_system_clock_on_selection": 3.928982,
+          "process_timing": {
+            "elapsed_seconds": 66.21877969699563,
+            "scope": "flux-fiction-run process launch through exit",
+            "scheduler_backend": "fluxion",
+            "deterministic_validation": false,
+            "event_time_validation": true
+          },
+          "planning_queries": 2298,
+          "queries_with_system_clock_ahead": 2119,
+          "max_system_clock_seconds_ahead": 8,
+          "event_one_observed_system_seconds": [
+            4,
+            5
+          ]
+        },
+        "both-1": {
+          "matching_starts": 66,
+          "start_differences": [],
+          "logical_schedule_sha256": "1fc25e8f20515747b33b2748c2fedd5b88fa23bfddf838bccc52bd9ea10ffbcf",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "b065fd6c42a2da3c2b6be74880973c803699137132ab031dab7c0d67449e6cb1",
+          "event_one_system_clock_on_selection": 3.663072,
+          "process_timing": {
+            "elapsed_seconds": 66.18168223800603,
+            "scope": "flux-fiction-run process launch through exit",
+            "scheduler_backend": "fluxion",
+            "deterministic_validation": false,
+            "event_time_validation": true
+          },
+          "planning_queries": 2210,
+          "queries_with_system_clock_ahead": 2072,
+          "max_system_clock_seconds_ahead": 9,
+          "event_one_observed_system_seconds": [
+            3,
+            4,
+            5
+          ],
+          "verified_completed_batches": 66
+        },
+        "none-2": {
+          "matching_starts": 65,
+          "start_differences": [
+            {
+              "job": 65,
+              "fiction_start": 82.0,
+              "dr_evt_start": 1.0
+            }
+          ],
+          "logical_schedule_sha256": "bdc8310739ecfa3a86fa57777fb175b247d625f9d7aa69d6aa544153160c783a",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "b065fd6c42a2da3c2b6be74880973c803699137132ab031dab7c0d67449e6cb1",
+          "event_one_system_clock_on_selection": 3.779082,
+          "process_timing": {
+            "elapsed_seconds": 66.92882198901498,
+            "scope": "flux-fiction-run process launch through exit",
+            "scheduler_backend": "fluxion",
+            "deterministic_validation": false,
+            "event_time_validation": false
+          }
+        },
+        "clock-2": {
+          "matching_starts": 66,
+          "start_differences": [],
+          "logical_schedule_sha256": "1fc25e8f20515747b33b2748c2fedd5b88fa23bfddf838bccc52bd9ea10ffbcf",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "b065fd6c42a2da3c2b6be74880973c803699137132ab031dab7c0d67449e6cb1",
+          "event_one_system_clock_on_selection": 3.767696,
+          "process_timing": {
+            "elapsed_seconds": 65.99185857101111,
+            "scope": "flux-fiction-run process launch through exit",
+            "scheduler_backend": "fluxion",
+            "deterministic_validation": false,
+            "event_time_validation": true
+          },
+          "planning_queries": 2290,
+          "queries_with_system_clock_ahead": 2113,
+          "max_system_clock_seconds_ahead": 8,
+          "event_one_observed_system_seconds": [
+            4,
+            5
+          ]
+        },
+        "both-2": {
+          "matching_starts": 66,
+          "start_differences": [],
+          "logical_schedule_sha256": "1fc25e8f20515747b33b2748c2fedd5b88fa23bfddf838bccc52bd9ea10ffbcf",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "b065fd6c42a2da3c2b6be74880973c803699137132ab031dab7c0d67449e6cb1",
+          "event_one_system_clock_on_selection": 3.524727,
+          "process_timing": {
+            "elapsed_seconds": 67.20798869698774,
+            "scope": "flux-fiction-run process launch through exit",
+            "scheduler_backend": "fluxion",
+            "deterministic_validation": false,
+            "event_time_validation": true
+          },
+          "planning_queries": 2210,
+          "queries_with_system_clock_ahead": 2086,
+          "max_system_clock_seconds_ahead": 9,
+          "event_one_observed_system_seconds": [
+            3,
+            4,
+            5
+          ],
+          "verified_completed_batches": 66
+        },
+        "none-3": {
+          "matching_starts": 65,
+          "start_differences": [
+            {
+              "job": 65,
+              "fiction_start": 82.0,
+              "dr_evt_start": 1.0
+            }
+          ],
+          "logical_schedule_sha256": "bdc8310739ecfa3a86fa57777fb175b247d625f9d7aa69d6aa544153160c783a",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "b065fd6c42a2da3c2b6be74880973c803699137132ab031dab7c0d67449e6cb1",
+          "event_one_system_clock_on_selection": 3.723759,
+          "process_timing": {
+            "elapsed_seconds": 65.81492486401112,
+            "scope": "flux-fiction-run process launch through exit",
+            "scheduler_backend": "fluxion",
+            "deterministic_validation": false,
+            "event_time_validation": false
+          }
+        },
+        "clock-3": {
+          "matching_starts": 66,
+          "start_differences": [],
+          "logical_schedule_sha256": "1fc25e8f20515747b33b2748c2fedd5b88fa23bfddf838bccc52bd9ea10ffbcf",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "b065fd6c42a2da3c2b6be74880973c803699137132ab031dab7c0d67449e6cb1",
+          "event_one_system_clock_on_selection": 3.849878,
+          "process_timing": {
+            "elapsed_seconds": 67.16365649001091,
+            "scope": "flux-fiction-run process launch through exit",
+            "scheduler_backend": "fluxion",
+            "deterministic_validation": false,
+            "event_time_validation": true
+          },
+          "planning_queries": 2290,
+          "queries_with_system_clock_ahead": 2132,
+          "max_system_clock_seconds_ahead": 9,
+          "event_one_observed_system_seconds": [
+            4,
+            5
+          ]
+        },
+        "both-3": {
+          "matching_starts": 66,
+          "start_differences": [],
+          "logical_schedule_sha256": "1fc25e8f20515747b33b2748c2fedd5b88fa23bfddf838bccc52bd9ea10ffbcf",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "b065fd6c42a2da3c2b6be74880973c803699137132ab031dab7c0d67449e6cb1",
+          "event_one_system_clock_on_selection": 3.519863,
+          "process_timing": {
+            "elapsed_seconds": 67.14364244701574,
+            "scope": "flux-fiction-run process launch through exit",
+            "scheduler_backend": "fluxion",
+            "deterministic_validation": false,
+            "event_time_validation": true
+          },
+          "planning_queries": 2210,
+          "queries_with_system_clock_ahead": 2085,
+          "max_system_clock_seconds_ahead": 9,
+          "event_one_observed_system_seconds": [
+            3,
+            4,
+            5
+          ],
+          "verified_completed_batches": 66
+        }
+      }
+    }
+  },
+  "simultaneous_releases": {
+    "eight-tied-releases": {
+      "jobs": 10,
+      "nodes": 8,
+      "input_sha256": "31f37186c2d3f82f2005ccdfe3a8f7c69c5bc4cdd87e5556f40c11e04916fd03",
+      "dr_evt_identical_across_three_runs": true,
+      "repeatable_by_mode": {
+        "clock": true,
+        "both": true
+      },
+      "clock_and_both_identical": true,
+      "runs": {
+        "clock-1": {
+          "matching_starts": 10,
+          "start_differences": [],
+          "logical_schedule_sha256": "9878b427db2ae02005d5f2a46b09ac762ce1de829f5ff22ddd548c70bc77f71a",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "8063d446adf4b2eec36db9cc3195eef625db3345796f268f148b48fbcafc7e38",
+          "planning_queries": 26,
+          "queries_with_system_clock_ahead": 0,
+          "max_system_clock_seconds_ahead": 0,
+          "event_one_observed_system_seconds": []
+        },
+        "both-1": {
+          "matching_starts": 10,
+          "start_differences": [],
+          "logical_schedule_sha256": "9878b427db2ae02005d5f2a46b09ac762ce1de829f5ff22ddd548c70bc77f71a",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "8063d446adf4b2eec36db9cc3195eef625db3345796f268f148b48fbcafc7e38",
+          "planning_queries": 23,
+          "queries_with_system_clock_ahead": 0,
+          "max_system_clock_seconds_ahead": 0,
+          "event_one_observed_system_seconds": [],
+          "verified_completed_batches": 4
+        },
+        "clock-2": {
+          "matching_starts": 10,
+          "start_differences": [],
+          "logical_schedule_sha256": "9878b427db2ae02005d5f2a46b09ac762ce1de829f5ff22ddd548c70bc77f71a",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "8063d446adf4b2eec36db9cc3195eef625db3345796f268f148b48fbcafc7e38",
+          "planning_queries": 25,
+          "queries_with_system_clock_ahead": 0,
+          "max_system_clock_seconds_ahead": 0,
+          "event_one_observed_system_seconds": []
+        },
+        "both-2": {
+          "matching_starts": 10,
+          "start_differences": [],
+          "logical_schedule_sha256": "9878b427db2ae02005d5f2a46b09ac762ce1de829f5ff22ddd548c70bc77f71a",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "8063d446adf4b2eec36db9cc3195eef625db3345796f268f148b48fbcafc7e38",
+          "planning_queries": 23,
+          "queries_with_system_clock_ahead": 0,
+          "max_system_clock_seconds_ahead": 0,
+          "event_one_observed_system_seconds": [],
+          "verified_completed_batches": 4
+        },
+        "clock-3": {
+          "matching_starts": 10,
+          "start_differences": [],
+          "logical_schedule_sha256": "9878b427db2ae02005d5f2a46b09ac762ce1de829f5ff22ddd548c70bc77f71a",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "8063d446adf4b2eec36db9cc3195eef625db3345796f268f148b48fbcafc7e38",
+          "planning_queries": 26,
+          "queries_with_system_clock_ahead": 0,
+          "max_system_clock_seconds_ahead": 0,
+          "event_one_observed_system_seconds": []
+        },
+        "both-3": {
+          "matching_starts": 10,
+          "start_differences": [],
+          "logical_schedule_sha256": "9878b427db2ae02005d5f2a46b09ac762ce1de829f5ff22ddd548c70bc77f71a",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "8063d446adf4b2eec36db9cc3195eef625db3345796f268f148b48fbcafc7e38",
+          "planning_queries": 23,
+          "queries_with_system_clock_ahead": 0,
+          "max_system_clock_seconds_ahead": 0,
+          "event_one_observed_system_seconds": [],
+          "verified_completed_batches": 4
+        }
+      }
+    },
+    "thirty-two-tied-releases": {
+      "jobs": 41,
+      "nodes": 32,
+      "input_sha256": "7ae2d88dd2e6e613bfc63397cd6e085d269006546043977f28c3141e605cc601",
+      "dr_evt_identical_across_three_runs": true,
+      "repeatable_by_mode": {
+        "clock": true,
+        "both": true
+      },
+      "clock_and_both_identical": true,
+      "runs": {
+        "clock-1": {
+          "matching_starts": 41,
+          "start_differences": [],
+          "logical_schedule_sha256": "fd29c62428b01ec7ff7cf0f3b7e3104154b361ec8fdb0f387804dc73f89ad862",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "fc684710c1096c078a87036afdeab569e5e4842d4c747cf4e02f20e14a64a925",
+          "planning_queries": 137,
+          "queries_with_system_clock_ahead": 51,
+          "max_system_clock_seconds_ahead": 1,
+          "event_one_observed_system_seconds": []
+        },
+        "both-1": {
+          "matching_starts": 41,
+          "start_differences": [],
+          "logical_schedule_sha256": "fd29c62428b01ec7ff7cf0f3b7e3104154b361ec8fdb0f387804dc73f89ad862",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "fc684710c1096c078a87036afdeab569e5e4842d4c747cf4e02f20e14a64a925",
+          "planning_queries": 99,
+          "queries_with_system_clock_ahead": 47,
+          "max_system_clock_seconds_ahead": 1,
+          "event_one_observed_system_seconds": [],
+          "verified_completed_batches": 4
+        },
+        "clock-2": {
+          "matching_starts": 41,
+          "start_differences": [],
+          "logical_schedule_sha256": "fd29c62428b01ec7ff7cf0f3b7e3104154b361ec8fdb0f387804dc73f89ad862",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "fc684710c1096c078a87036afdeab569e5e4842d4c747cf4e02f20e14a64a925",
+          "planning_queries": 137,
+          "queries_with_system_clock_ahead": 51,
+          "max_system_clock_seconds_ahead": 1,
+          "event_one_observed_system_seconds": []
+        },
+        "both-2": {
+          "matching_starts": 41,
+          "start_differences": [],
+          "logical_schedule_sha256": "fd29c62428b01ec7ff7cf0f3b7e3104154b361ec8fdb0f387804dc73f89ad862",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "fc684710c1096c078a87036afdeab569e5e4842d4c747cf4e02f20e14a64a925",
+          "planning_queries": 99,
+          "queries_with_system_clock_ahead": 46,
+          "max_system_clock_seconds_ahead": 1,
+          "event_one_observed_system_seconds": [],
+          "verified_completed_batches": 4
+        },
+        "clock-3": {
+          "matching_starts": 41,
+          "start_differences": [],
+          "logical_schedule_sha256": "fd29c62428b01ec7ff7cf0f3b7e3104154b361ec8fdb0f387804dc73f89ad862",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "fc684710c1096c078a87036afdeab569e5e4842d4c747cf4e02f20e14a64a925",
+          "planning_queries": 137,
+          "queries_with_system_clock_ahead": 39,
+          "max_system_clock_seconds_ahead": 1,
+          "event_one_observed_system_seconds": []
+        },
+        "both-3": {
+          "matching_starts": 41,
+          "start_differences": [],
+          "logical_schedule_sha256": "fd29c62428b01ec7ff7cf0f3b7e3104154b361ec8fdb0f387804dc73f89ad862",
+          "whole_second_events_and_durations": true,
+          "node_ownership_checks_passed": true,
+          "trace_sha256": "fc684710c1096c078a87036afdeab569e5e4842d4c747cf4e02f20e14a64a925",
+          "planning_queries": 99,
+          "queries_with_system_clock_ahead": 47,
+          "max_system_clock_seconds_ahead": 1,
+          "event_one_observed_system_seconds": [],
+          "verified_completed_batches": 4
+        }
+      }
+    }
+  },
+  "native_handshake_checks": [
+    "submissions gated; nested begin rejected; original two jobs start",
+    "two releases applied before head and backfill allocate",
+    "ordinary quiescence still works outside an explicit batch"
+  ]
+}

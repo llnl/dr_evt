@@ -74,8 +74,9 @@ field. Detailed scheduling behavior is defined in
 
 Fixed dispatch and separate periodic backfill cannot both have positive
 intervals. Fixed dispatch uses `dispatch_queue_depth`, with
-`backfill_queue_depth: 0`. Per-pass accounting and the OpenPBS forecast require
-zero intervals, zero dispatch queue depth, no arrival-dispatch notifications,
+`backfill_queue_depth: 0`. Fixed dispatch and per-pass accounting require
+`resource_model: "capacity"`. Per-pass accounting and the OpenPBS forecast
+require zero intervals, zero dispatch queue depth, no arrival-dispatch notifications,
 and an omitted planning horizon. They cannot use the license-off diagnostic.
 Hybrid protection requires positive `reservation_depth` in every mode.
 

@@ -1,0 +1,69 @@
+{
+  "case": "jobs_jobs_2000",
+  "jobs": 2000,
+  "capacity": 756,
+  "per_pass_accounting": false,
+  "resource_model": "placement",
+  "queue_depth": 64,
+  "window_seconds": [
+    0.0,
+    146488.144
+  ],
+  "waiting_seconds": {
+    "dr_evt": {
+      "min": 0.0,
+      "mean": 37950.634937999996,
+      "median": 48156.8905,
+      "p95": 58186.730599999995,
+      "max": 66502.987
+    },
+    "fiction": {
+      "min": 0.0,
+      "mean": 37964.3745065,
+      "median": 48156.878000000004,
+      "p95": 58286.651,
+      "max": 66263.783
+    }
+  },
+  "utilization_percent": {
+    "dr_evt": 73.41598734202937,
+    "fiction": 73.50327463023834
+  },
+  "utilization_window": "first arrival to each scheduler own last completion",
+  "shared_window_utilization_percent": {
+    "dr_evt": 73.41598734202937,
+    "fiction": 73.415987319455
+  },
+  "makespan_seconds": {
+    "dr_evt": 146488.144,
+    "fiction": 146314.185
+  },
+  "resource_area_node_seconds": {
+    "dr_evt": 81304562.246,
+    "fiction": 81304562.221
+  },
+  "area_between_curves_node_seconds": 179001.7370000002,
+  "normalized_area_between_curves": 0.0016163409401346136,
+  "absolute_wait_difference_seconds": {
+    "min": 0.0,
+    "mean": 37.71948849999985,
+    "median": 0.0,
+    "p95": 166.39599999999336,
+    "max": 5085.611999999994
+  },
+  "waiting_time_difference_definition": "fiction waiting time minus dr_evt waiting time",
+  "signed_wait_difference_seconds": {
+    "min": -1750.2770000000019,
+    "mean": 13.739568499999983,
+    "median": 0.0,
+    "p95": 40.963999999992666,
+    "max": 5085.611999999994
+  },
+  "waiting_time_difference_job_counts": {
+    "negative_fiction_waits_less": 142,
+    "zero_equal_waiting": 1709,
+    "positive_fiction_waits_more": 149
+  },
+  "native_duplicate_owners": 0,
+  "reference_replay_differing_jobs": []
+}

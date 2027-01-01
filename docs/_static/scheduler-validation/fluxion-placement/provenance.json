@@ -1,0 +1,253 @@
+{
+  "workload_source": "user-provided Lassen dataset",
+  "source_file": "jobs.csv",
+  "source_period": {
+    "earliest_timestamp": "1597836579",
+    "latest_timestamp": "1597876714",
+    "earliest_utc": "2020-08-19T11:29:39+00:00",
+    "latest_utc": "2020-08-19T22:38:34+00:00",
+    "label": "Lassen (2020-08-19\u20132020-08-19 UTC)"
+  },
+  "selected_source_period": {
+    "earliest_timestamp": "1597836579",
+    "latest_timestamp": "1597876714",
+    "earliest_utc": "2020-08-19T11:29:39+00:00",
+    "latest_utc": "2020-08-19T22:38:34+00:00",
+    "label": "Lassen (2020-08-19\u20132020-08-19 UTC)"
+  },
+  "source_sha256": "a0766826a6e6342cbd69d2412c73f62a68eb158fc8cf9416a81b5bed87de143e",
+  "source_time_origin": "1597836579",
+  "source_selection": "earliest arrivals, stable input order for ties",
+  "initial_state": "empty cluster",
+  "capacity": 756,
+  "per_pass_accounting": false,
+  "output_time_precision_decimals": 3,
+  "resource_job_output_time_tolerance_seconds": 0.001,
+  "native_ownership_snapshots": true,
+  "native_reservation_snapshots": false,
+  "dr_evt_resource_model": "placement",
+  "dr_evt_queue_depth_semantics": "shared per-timestamp backfill examination",
+  "placement_order": "low",
+  "placement_optimizations": "all",
+  "placement_coarse_filter": false,
+  "durations": "duration - cut + 0.00001 * (zero_based_id + 1)",
+  "resource_model": "placement",
+  "queue_depth": 64,
+  "reservation_depth": 32,
+  "backfill_policy": "hybrid",
+  "fiction_scheduler": "fluxion",
+  "jobs": 2000,
+  "status": "completed",
+  "simulator_sha256": "5af1b8af21118edc810096538573de420fcb2b5d122bb767275cde94d6d1cd0c",
+  "differing_jobs": 300,
+  "source_trace_modification": {
+    "source_sha256": "463379d4f61ba1fb75e2ec32380538bb3e44f00b9210ff67db3327aa8715dd04",
+    "modified_sha256": "a0766826a6e6342cbd69d2412c73f62a68eb158fc8cf9416a81b5bed87de143e",
+    "treatment": "offset",
+    "duration_formula": "duration - cut + 0.00001 * (zero_based_id + 1)",
+    "jobs_cut_by_one_second": 264,
+    "arrivals_and_limits_unchanged": true
+  },
+  "original_source_file": "lassen-756-01.csv",
+  "simulator_library_sha256": "e6b939dd209e9b3ffa3c65b89538bd0383913fe494e1418eabe3ef833aeb0f32",
+  "fiction_clock": "normal; event-time planning and batch fencing disabled",
+  "native_matching_policy": "lonodex",
+  "same_start_at_millisecond_precision": 1709,
+  "differing_starts_at_millisecond_precision": 291,
+  "native_ownership_snapshots_passed": 2953,
+  "plot_script_sha256": "5f3277023333764848732d69471add25c435f387f5893d9fe0036b0e26292474",
+  "original_duration_timing_control": {
+    "source_sha256": "463379d4f61ba1fb75e2ec32380538bb3e44f00b9210ff67db3327aa8715dd04",
+    "jobs": 2000,
+    "duration_modifications": false,
+    "event_time_planning": true,
+    "completion_batch_boundaries": true,
+    "same_start_at_millisecond_precision": 1351,
+    "within_one_minute": 1650,
+    "within_ten_minutes": 1956,
+    "mean_absolute_difference_seconds": 61.14350249999985,
+    "maximum_absolute_difference_seconds": 8216.683000000005,
+    "native_ownership_snapshots_passed": 2920,
+    "process_runtime_seconds": {
+      "dr_evt": 0.5464830010023434,
+      "fiction": 404.77820980901015
+    },
+    "normal_fiction_runtime_seconds": 390.0732186769892,
+    "controlled_runtime_increase_percent": 3.76980280314958,
+    "same_jobs_and_complete_schedules_as_normal_control": true,
+    "verified_completion_batches": 2920,
+    "audited_planning_queries": 182319,
+    "timing_module_hashes": {
+      "libsched-fluxion-resource-module.so": "f450eabc8c8916065c71fe63d454e170f7d067ceb47d8aa0b14740d1086128c9",
+      "sched-fluxion-qmanager.so": "cfff24c1d0014199f7526190e7d143609f3163d8763ed6dc096006c7d2e5f680"
+    },
+    "hook_sha256": "4aed04e1378042141138b1f9cb36f3593a62a412298c6b4d8e659fdc4ee586b2",
+    "plot_selection": "retain the offset run: 1709 matching starts versus 1351 with original durations and timing controls",
+    "runtime_scope": "single sequential runs with identical inputs and ownership audits; excludes installation and module builds; not a general overhead estimate"
+  },
+  "modified_duration_timing_control": {
+    "source_sha256": "463379d4f61ba1fb75e2ec32380538bb3e44f00b9210ff67db3327aa8715dd04",
+    "modified_sha256": "a0766826a6e6342cbd69d2412c73f62a68eb158fc8cf9416a81b5bed87de143e",
+    "duration_formula": "duration - cut + 0.00001 * (zero_based_id + 1)",
+    "jobs_cut_by_one_second": 264,
+    "event_time_planning": true,
+    "completion_batch_boundaries": true,
+    "jobs": 2000,
+    "same_start_at_millisecond_precision": 1709,
+    "within_one_minute": 1840,
+    "within_ten_minutes": 1965,
+    "mean_absolute_difference_seconds": 37.719488499999855,
+    "maximum_absolute_difference_seconds": 5085.611999999994,
+    "resource_snapshot_count": 2953,
+    "process_runtime_seconds": {
+      "dr_evt": 0.6043340000032913,
+      "fiction": 404.00336072497885
+    },
+    "area_between_curves_node_seconds": 179546.36000000025,
+    "verified_completion_batches": 2953,
+    "audited_planning_queries": 183710,
+    "maximum_raw_duration_error_seconds": 2.3414577299263328e-07,
+    "same_jobs_and_dr_evt_schedule_as_modified_normal_fiction": true,
+    "changed_fiction_jobs": [
+      {
+        "job": 1942,
+        "without_controls": {
+          "job": 1942,
+          "submit": 37015.0,
+          "nodes": 4,
+          "start": 103066.77,
+          "finish": 110473.645
+        },
+        "with_controls": {
+          "job": 1942,
+          "submit": 37015.0,
+          "nodes": 4,
+          "start": 102976.0,
+          "finish": 110382.874
+        },
+        "start_difference_seconds": -90.77000000000407,
+        "dr_evt_start_seconds": 103130.534
+      },
+      {
+        "job": 1947,
+        "without_controls": {
+          "job": 1947,
+          "submit": 37316.0,
+          "nodes": 1,
+          "start": 102976.0,
+          "finish": 103373.991
+        },
+        "with_controls": {
+          "job": 1947,
+          "submit": 37316.0,
+          "nodes": 1,
+          "start": 103066.77,
+          "finish": 103464.762
+        },
+        "start_difference_seconds": 90.77000000000407,
+        "dr_evt_start_seconds": 103130.534
+      }
+    ],
+    "plot_selection": "keep modified durations without timing changes: equal start-match counts and lower area between resource curves"
+  },
+  "original_vs_modified_divergence": {
+    "comparison": {
+      "original": "original durations with both timing controls",
+      "modified": "modified durations without timing controls",
+      "precision": "raw native transitions at microsecond output precision; agreement counts on the millisecond grid"
+    },
+    "first_raw_start_difference": {
+      "job": 55,
+      "original_seconds": "67.007000",
+      "modified_seconds": "67.007070"
+    },
+    "first_raw_finish_difference": {
+      "job": 3,
+      "original_seconds": "61.127000",
+      "modified_seconds": "61.127040"
+    },
+    "first_start_order_difference": {
+      "position_one_based": 967,
+      "original_job": 964,
+      "modified_job": 954,
+      "original_start_seconds": "50605.240000",
+      "modified_start_seconds": "50604.364510"
+    },
+    "release_order_change": [
+      {
+        "job": 845,
+        "original_finish_seconds": "50605.347000",
+        "modified_finish_seconds": "50604.364510"
+      },
+      {
+        "job": 908,
+        "original_finish_seconds": "50605.240000",
+        "modified_finish_seconds": "50605.263330"
+      }
+    ],
+    "first_near_one_second_start_shift": {
+      "job": 92,
+      "original_start_seconds": "1930.761000",
+      "modified_start_seconds": "1929.762990",
+      "triggering_job": 101,
+      "original_trigger_finish_seconds": "1930.761000",
+      "modified_trigger_finish_seconds": "1929.762990"
+    },
+    "release_chain_to_job_845": [
+      {
+        "job": 845,
+        "original_start": "47093.470000",
+        "modified_start": "47092.479050",
+        "original_finish": "50605.347000",
+        "modified_finish": "50604.364510",
+        "one_second_cut": false
+      },
+      {
+        "job": 339,
+        "original_start": "11093.470000",
+        "modified_start": "11093.475650",
+        "original_finish": "47093.470000",
+        "modified_finish": "47092.479050",
+        "one_second_cut": true
+      },
+      {
+        "job": 293,
+        "original_start": "10492.185000",
+        "modified_start": "10492.187710",
+        "original_finish": "11093.470000",
+        "modified_finish": "11093.475650",
+        "one_second_cut": false
+      },
+      {
+        "job": 207,
+        "original_start": "9343.914000",
+        "modified_start": "9343.914630",
+        "original_finish": "10492.185000",
+        "modified_finish": "10492.187710",
+        "one_second_cut": false
+      },
+      {
+        "job": 55,
+        "original_start": "67.007000",
+        "modified_start": "67.007070",
+        "original_finish": "9343.914000",
+        "modified_finish": "9343.914630",
+        "one_second_cut": false
+      },
+      {
+        "job": 6,
+        "original_start": "1.000000",
+        "modified_start": "1.000000",
+        "original_finish": "67.007000",
+        "modified_finish": "67.007070",
+        "one_second_cut": false
+      }
+    ],
+    "agreement_changes": {
+      "regained": 412,
+      "lost": 54,
+      "first_700_original_matches": 685,
+      "first_700_modified_matches": 684
+    }
+  }
+}

@@ -52,7 +52,7 @@ LSF applies its configured policies within scheduling sessions.
   ordinary FCFS starts. With `--per_pass_accounting`, it counts the entire
   event-driven placement pass, including immediate starts. In fixed periodic
   modes, `--dispatch_queue_depth` limits the
-  whole placement prefix, including immediate starts.
+  whole dispatch prefix, including immediate starts.
   Production engines can count different stages of candidate evaluation.
 - **Reservation depth R:** the maximum number of waiting jobs given protected
   future starts in the current plan. It is not added to Q. Creating a reservation
@@ -223,7 +223,9 @@ Each row lists options to add to those shared settings. Choose one row;
 `--dispatch_interval` and positive `--backfill_interval` are mutually exclusive.
 Fixed dispatch uses `--dispatch_queue_depth`; leave `--backfill_queue_depth`
 at zero. `--per_pass_accounting` requires both intervals to be zero and H to
-be unlimited. For additional ordering and queue implementation choices, see
+be unlimited. Fixed dispatch and `--per_pass_accounting` also require
+`--resource_model capacity` (the default). For additional ordering and queue
+implementation choices, see
 [Scheduling Policies](../BACKFILLING_ALGORITHMS.md).
 
 | Policy set | DR_EVT options and behavior |

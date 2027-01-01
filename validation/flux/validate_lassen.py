@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 
 from fiction_runner import run_case
-from test_paired import observed_profile, profile, reference_schedule, simulator_case
+from test_paired import observed_profile, profile, profiles_agree, reference_schedule, simulator_case
 from resource_profiles import area, export_curves, native_profile
 from plot_comparison import plot_case
 
@@ -46,6 +46,7 @@ def load_jobs(path, limit, capacity):
         for index, row in enumerate(reader):
             arrival = Decimal(row.get('job_submit_time', row.get('submit_time')))
             duration = (Decimal(row['actual_runtime']) if 'actual_runtime' in row else
+                        Decimal(row['actual_run_time']) if 'actual_run_time' in row else
                         Decimal(row['duration']) if 'duration' in row else
                         Decimal(row['end_time']) - Decimal(row['begin_time']))
             nodes = int(row.get('num_nodes', row.get('nodes')))
@@ -89,13 +90,23 @@ def main():
     parser.add_argument('--placement-optimizations', choices=('none', 'fast', 'batch', 'scratch', 'boolean', 'all'), default='all')
     parser.add_argument('--placement-coarse-filter', action='store_true')
     parser.add_argument('--timeout', type=int, default=900)
+    parser.add_argument('--output-time-tolerance', type=float, default=0.0,
+                        help='Maximum contiguous CSV/snapshot rounding discrepancy in seconds')
+    parser.add_argument('--skip-reservation-snapshots', action='store_true',
+                        help='Omit optional reservation lookups; retain native ownership audits')
+    parser.add_argument('--event-time-validation', action='store_true',
+                        help='Use test-only event-time planning and completion-batch boundaries; preserve runtimes')
     parser.add_argument('--outdir', type=Path, default=Path('/results/lassen-backfill'))
     args = parser.parse_args()
     if args.scheduler_backend == 'sched-simple' and args.policy != 'none':
         parser.error('sched-simple requires --policy none')
+    if args.event_time_validation and (args.scheduler_backend != 'fluxion' or
+                                      not args.skip_reservation_snapshots):
+        parser.error('event-time validation requires Fluxion and --skip-reservation-snapshots')
     reservations = args.reservation_depth if args.policy == 'hybrid' else 0
     if (args.total_nodes < 1 or args.max_jobs < 0 or args.queue_depth < 0 or
-            (args.policy == 'hybrid' and args.reservation_depth < 1) or args.timeout <= 0):
+            (args.policy == 'hybrid' and args.reservation_depth < 1) or args.timeout <= 0 or
+            not 0 <= args.output_time_tolerance <= .001):
         parser.error('nodes and timeout must be positive; hybrid needs positive reservation depth; job limit and queue depth nonnegative')
     if args.resource_model == 'capacity' and (args.placement_order != 'low' or
             args.placement_optimizations != 'all' or args.placement_coarse_filter):
@@ -115,7 +126,7 @@ def main():
     case = root / label
     case.mkdir(exist_ok=True)
     os.environ['DR_EVT_OBSERVE_RESOURCES'] = '1'
-    if args.resource_model == 'placement':
+    if args.resource_model == 'placement' and not args.skip_reservation_snapshots:
         os.environ['DR_EVT_OBSERVE_RESERVATIONS'] = '1'
     else:
         os.environ.pop('DR_EVT_OBSERVE_RESERVATIONS', None)
@@ -125,7 +136,7 @@ def main():
                               reservations, args.total_nodes, resource_model=args.resource_model,
                               placement_optimizations=args.placement_optimizations,
                               placement_order=args.placement_order, coarse_filter=args.placement_coarse_filter,
-                              timeout=args.timeout)
+                              timeout=args.timeout, output_time_tolerance=args.output_time_tolerance)
     manifest = {
         'workload_source': 'user-provided Lassen dataset', 'source_file': args.trace.name,
         'source_period': period,
@@ -135,6 +146,13 @@ def main():
         'source_selection': 'earliest arrivals, stable input order for ties',
         'initial_state': 'empty cluster', 'capacity': args.total_nodes,
         'per_pass_accounting': args.resource_model == 'capacity', 'output_time_precision_decimals': 3,
+        'resource_job_output_time_tolerance_seconds': args.output_time_tolerance,
+        'native_ownership_snapshots': True,
+        'event_time_planning': args.event_time_validation,
+        'completion_batch_boundaries': args.event_time_validation,
+        'planning_precision': 'whole seconds in Fluxion; fractional seconds in DR_EVT placement',
+        'native_reservation_snapshots': (args.resource_model == 'placement' and
+                                         not args.skip_reservation_snapshots),
         'dr_evt_resource_model': args.resource_model,
         'dr_evt_queue_depth_semantics': ('per-pass examination' if args.resource_model == 'capacity'
                                          else 'shared per-timestamp backfill examination'),
@@ -152,23 +170,42 @@ def main():
     print(f'Running {len(jobs)} recorded jobs on {args.total_nodes} nodes; '
           f'{args.policy}, R={reservations}, Q={args.queue_depth}; '
           f'Fiction scheduler={args.scheduler_backend}', flush=True)
+    if args.event_time_validation:
+        for name in ('dr_evt_event_time', 'dr_evt_clock_audit'):
+            Path('/tmp', name).unlink(missing_ok=True)
     try:
         transitions = run_case(case, jobs, 'hybrid' if args.policy == 'hybrid' else 'fcfs',
                                args.queue_depth, reservations or None, timeout=args.timeout,
                                total_nodes=args.total_nodes,
                                scheduler_backend=args.scheduler_backend,
-                               match_policy='hinodex' if args.resource_model == 'placement' and args.placement_order == 'high' else 'lonodex')
+                               match_policy='hinodex' if args.resource_model == 'placement' and args.placement_order == 'high' else 'lonodex',
+                               event_time_validation=args.event_time_validation)
     except Exception as error:
         manifest.update(status='incomplete', error=str(error))
         (root / 'workload.json').write_text(json.dumps(manifest, indent=2) + '\n')
         raise
     reference = reference_schedule(transitions, jobs, args.total_nodes, time_precision=3)
     run = Path((case / 'run-directory.txt').read_text().strip())
+    if args.event_time_validation:
+        audit = Path('/tmp/dr_evt_clock_audit')
+        batches = run / 'output/deterministic-batches.jsonl'
+        if not audit.exists() or not audit.read_text().strip():
+            raise AssertionError('Event-time resource module was not active')
+        states = [json.loads(line) for line in batches.read_text().splitlines()]
+        if not states or any(state['closed'] for state in states):
+            raise AssertionError('Missing or unsettled completion-batch boundaries')
+        if [state['batches'] for state in states] != list(range(1, len(states) + 1)):
+            raise AssertionError('Skipped or repeated completion-batch boundaries')
+        (root / 'clock-audit.txt').write_bytes(audit.read_bytes())
+        (root / 'batches.jsonl').write_bytes(batches.read_bytes())
+        manifest['verified_completion_batches'] = len(states)
     native, count = native_profile(run / 'output/resource-manager-snapshots.jsonl', jobs,
                                    args.total_nodes, time_precision=3)
     dr_curve = observed_profile(case / 'dr_evt-resources.csv', args.total_nodes)
-    assert native == profile(reference, args.total_nodes), 'Native manager/job discrepancy'
-    assert dr_curve == profile(observed, args.total_nodes), 'DR_EVT manager/job discrepancy'
+    assert profiles_agree(native, profile(reference, args.total_nodes),
+                          args.output_time_tolerance), 'Native manager/job discrepancy'
+    assert profiles_agree(dr_curve, profile(observed, args.total_nodes),
+                          args.output_time_tolerance), 'DR_EVT manager/job discrepancy'
     expected = sum(job[1] * job[3] for job in jobs)
     # Each job's rounded start/end can change its interval by at most 1 ms.
     rounding_bound = 0.001 * sum(job[1] for job in jobs)
@@ -186,6 +223,10 @@ def main():
              'reference_queue_depth': args.queue_depth,
              'per_pass_accounting': args.resource_model == 'capacity',
              'dr_evt_resource_model': args.resource_model,
+             'resource_model': args.resource_model,
+             'event_time_planning': args.event_time_validation,
+             'completion_batch_boundaries': args.event_time_validation,
+             'placement_order': args.placement_order if args.resource_model == 'placement' else None,
              'dr_evt_schedule': observed, 'reference_schedule': reference}
     # The plotter expects the case-directory name derived from these policies.
     capture = {'case': label, 'native_duplicate_owners': 0,

@@ -375,7 +375,8 @@ with reservation depth fixed at 1, equivalent to `--backfill_policy hybrid
 Event-driven and separate periodic-backfill modes retain their dedicated EASY
 implementations.
 
-Requires a circular or deque queue and `fcfs` or `fcfs_conservative` ordering.
+Requires `--resource_model capacity` (the default), a circular or deque queue,
+and `fcfs` or `fcfs_conservative` ordering; placement rejects these options.
 Supports `none`, `easy`, `hybrid`, and `conservative` backfill policies. A positive
 `--dispatch_interval` cannot be combined with a positive `--backfill_interval`
 or a nonzero `--backfill_queue_depth`; use `--dispatch_queue_depth` for the
@@ -1110,12 +1111,13 @@ backfill additionally requires selected nodes to remain free at the requested
 endpoint, matching the tested Slurm backfill rule; the reserved and running
 intervals remain half-open.
 
-Placement requires circular FCFS, static capacity, exact planning times, and
-simulation input. It supports event-driven scheduling, separate periodic
-backfill through `--backfill_interval`, and fixed-periodic scheduling through
-`--dispatch_interval`. Custom schedulers, replay input/warm start, capacity
-schedules, and nonzero planning resolution remain unsupported. Per-pass
-accounting is available only in its existing event-driven configuration.
+Placement requires FCFS with a circular or deque queue, static capacity, exact
+planning times, and simulation input. It supports event-driven scheduling and
+separate periodic backfill through `--backfill_interval`. Fixed periodic
+dispatch (`--dispatch_interval`, `--dispatch_queue_depth`,
+`--dispatch_on_events`), `--per_pass_accounting`, custom schedulers, replay
+input/warm start, capacity schedules, and nonzero planning resolution are
+unsupported.
 Capacity remains the default resource model.
 
 Optimization options select template specializations once at construction:

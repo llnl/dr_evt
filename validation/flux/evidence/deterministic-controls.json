@@ -1,0 +1,1495 @@
+{
+  "purpose": "Modified Fiction reference for scheduler-policy validation with original durations",
+  "runtime_control": {
+    "normal": {
+      "repeats_seconds": [
+        1.3262962919980055,
+        1.3440169999958016,
+        1.3353099590021884,
+        1.3335076259972993,
+        1.3404545429948485
+      ],
+      "median_seconds": 1.3353099590021884
+    },
+    "deterministic": {
+      "repeats_seconds": [
+        1.7585655009897891,
+        1.7527055840037065,
+        1.7473415010026656,
+        1.746020584992948,
+        1.7474834169988753
+      ],
+      "median_seconds": 1.7474834169988753
+    },
+    "median_runtime_change_percent": 30.8672496013348,
+    "scope": "Four-job ties control, sequential pairs; concurrent trace replays may contend"
+  },
+  "module_build": {
+    "sources": {
+      "resource/modules/resource_match.cpp": "97137964afe6941de45f19123d8cb12a1e709a752a233a68d4bd9a6c8ab8c5bb",
+      "qmanager/modules/qmanager_callbacks.hpp": "007410b543147ca76b33bd8fe185da7c63eca084444f29017e6d8a939ad5482b",
+      "qmanager/modules/qmanager_callbacks.cpp": "8e1686545d1237202290ae3d8a15c88fee7c6fc5870605a0c39c72ec0511bc3c",
+      "qmanager/modules/quiescence.hpp": "25d42f967b4b084af855fa07983ba8fa63f6b4af51c583478529d18a863c47f5"
+    },
+    "artifacts": {
+      "libsched-fluxion-resource-module.so": "f450eabc8c8916065c71fe63d454e170f7d067ceb47d8aa0b14740d1086128c9",
+      "sched-fluxion-qmanager.so": "cfff24c1d0014199f7526190e7d143609f3163d8763ed6dc096006c7d2e5f680"
+    }
+  },
+  "native_batch_boundary": [
+    "submissions gated; nested begin rejected; original two jobs start",
+    "two releases applied before head and backfill allocate",
+    "ordinary quiescence still works outside an explicit batch"
+  ],
+  "ordinary_quiescence_cases_passed": 22,
+  "normal_fiction_smoke_cases_passed": 2,
+  "expected_control_starts": {
+    "ties": [
+      0,
+      0,
+      70,
+      70
+    ],
+    "early": [
+      0,
+      30,
+      0,
+      50
+    ],
+    "long": [
+      0,
+      86401
+    ]
+  },
+  "precision_contract": "Whole-second arrivals, limits, durations, and resulting starts",
+  "limitations": [
+    "Timing measured in the common Linux Docker environment while private trace replays also ran.",
+    "Q=1 can expose native reservation restart without quiescence after the batch opens.",
+    "Not a reference for real Flux asynchronous dispatch or normal Fiction timing."
+  ],
+  "focused_fiction_tests": {
+    "short_job_trace": [
+      [
+        0,
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        1,
+        0.999
+      ],
+      [
+        0,
+        2,
+        10,
+        10
+      ],
+      [
+        0,
+        1,
+        1,
+        0.001
+      ]
+    ],
+    "short_job_nodes": 2,
+    "unchanged_inputs_across_modes": true,
+    "backfill_start_counts": {
+      "none": {
+        "11.000000": 4,
+        "0.999000": 1
+      },
+      "clock": {
+        "0.999000": 5
+      },
+      "batch": {
+        "0.999000": 5
+      },
+      "both": {
+        "0.999000": 5
+      }
+    },
+    "simultaneous_release_cases": {
+      "eight-tied-releases": {
+        "jobs": [
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            8,
+            1,
+            1
+          ],
+          [
+            0,
+            1,
+            20,
+            20
+          ]
+        ],
+        "nodes": 8,
+        "starts_by_mode": {
+          "none": [
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "10.000000",
+            "11.000000"
+          ],
+          "clock": [
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "10.000000",
+            "11.000000"
+          ],
+          "batch": [
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "10.000000",
+            "11.000000"
+          ],
+          "both": [
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "10.000000",
+            "11.000000"
+          ]
+        }
+      },
+      "thirty-two-tied-releases": {
+        "jobs": [
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            1,
+            100,
+            10
+          ],
+          [
+            0,
+            32,
+            1,
+            1
+          ],
+          [
+            0,
+            1,
+            20,
+            20
+          ],
+          [
+            0,
+            1,
+            20,
+            20
+          ],
+          [
+            0,
+            1,
+            20,
+            20
+          ],
+          [
+            0,
+            1,
+            20,
+            20
+          ],
+          [
+            0,
+            1,
+            20,
+            20
+          ],
+          [
+            0,
+            1,
+            20,
+            20
+          ],
+          [
+            0,
+            1,
+            20,
+            20
+          ],
+          [
+            0,
+            1,
+            20,
+            20
+          ]
+        ],
+        "nodes": 32,
+        "starts_by_mode": {
+          "none": [
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "10.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000"
+          ],
+          "clock": [
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "10.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000"
+          ],
+          "batch": [
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "10.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000"
+          ],
+          "both": [
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "0.000000",
+            "10.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000",
+            "11.000000"
+          ]
+        }
+      }
+    },
+    "interpretation": [
+      "The short trace exposes varying starts without controls and stable starts with fixed planning time in five repeats.",
+      "The short trace also exposes whole-second planning precision; earlier starts do not establish DR_EVT agreement.",
+      "Completion boundaries alone change processing timing in the short trace; its two releases are not simultaneous.",
+      "Simultaneous-release Fiction controls show no scheduling improvement in these cases."
+    ],
+    "concrete_native_and_simulated_records": {
+      "none": {
+        "jobs": [
+          {
+            "job": 0,
+            "nodes": [
+              0
+            ],
+            "simulated_start": "0.000000",
+            "simulated_finish": "1.000000",
+            "native_start": "0.076332",
+            "native_inactive": "1.0053382",
+            "native_expiration": "1.0"
+          },
+          {
+            "job": 1,
+            "nodes": [
+              1
+            ],
+            "simulated_start": "0.000000",
+            "simulated_finish": "0.999000",
+            "native_start": "0.101895",
+            "native_inactive": "0.999453",
+            "native_expiration": "1.0"
+          },
+          {
+            "job": 2,
+            "nodes": [
+              0,
+              1
+            ],
+            "simulated_start": "1.000000",
+            "simulated_finish": "11.000000",
+            "native_start": "1.0070443",
+            "native_inactive": "11.0004075",
+            "native_expiration": "11.0"
+          },
+          {
+            "job": 3,
+            "nodes": [
+              0
+            ],
+            "simulated_start": "11.000000",
+            "simulated_finish": "11.001000",
+            "native_start": "11.0015163",
+            "native_inactive": "11.0071187",
+            "native_expiration": "12.0"
+          }
+        ],
+        "simulated_node_intervals_do_not_overlap": true,
+        "native_run_to_inactive_node_intervals_do_not_overlap": true
+      },
+      "clock": {
+        "jobs": [
+          {
+            "job": 0,
+            "nodes": [
+              0
+            ],
+            "simulated_start": "0.000000",
+            "simulated_finish": "1.000000",
+            "native_start": "0.1069162",
+            "native_inactive": "1.0075135",
+            "native_expiration": "1.0"
+          },
+          {
+            "job": 1,
+            "nodes": [
+              1
+            ],
+            "simulated_start": "0.000000",
+            "simulated_finish": "0.999000",
+            "native_start": "0.1316772",
+            "native_inactive": "0.999661",
+            "native_expiration": "1.0"
+          },
+          {
+            "job": 2,
+            "nodes": [
+              0,
+              1
+            ],
+            "simulated_start": "1.000000",
+            "simulated_finish": "11.000000",
+            "native_start": "1.0091631",
+            "native_inactive": "11.0005126",
+            "native_expiration": "11.0"
+          },
+          {
+            "job": 3,
+            "nodes": [
+              1
+            ],
+            "simulated_start": "0.999000",
+            "simulated_finish": "1.000000",
+            "native_start": "1.0011003",
+            "native_inactive": "1.007624",
+            "native_expiration": "1.0"
+          }
+        ],
+        "simulated_node_intervals_do_not_overlap": true,
+        "native_run_to_inactive_node_intervals_do_not_overlap": true
+      },
+      "batch": {
+        "jobs": [
+          {
+            "job": 0,
+            "nodes": [
+              0
+            ],
+            "simulated_start": "0.000000",
+            "simulated_finish": "1.000000",
+            "native_start": "0.1947412",
+            "native_inactive": "1.010604",
+            "native_expiration": "1.0"
+          },
+          {
+            "job": 1,
+            "nodes": [
+              1
+            ],
+            "simulated_start": "0.000000",
+            "simulated_finish": "0.999000",
+            "native_start": "0.195073",
+            "native_inactive": "0.9996705",
+            "native_expiration": "1.0"
+          },
+          {
+            "job": 2,
+            "nodes": [
+              0,
+              1
+            ],
+            "simulated_start": "1.000000",
+            "simulated_finish": "11.000000",
+            "native_start": "1.017101",
+            "native_inactive": "11.000617",
+            "native_expiration": "11.0"
+          },
+          {
+            "job": 3,
+            "nodes": [
+              1
+            ],
+            "simulated_start": "0.999000",
+            "simulated_finish": "1.000000",
+            "native_start": "1.007895",
+            "native_inactive": "1.0107896",
+            "native_expiration": "2.0"
+          }
+        ],
+        "simulated_node_intervals_do_not_overlap": true,
+        "native_run_to_inactive_node_intervals_do_not_overlap": true
+      },
+      "both": {
+        "jobs": [
+          {
+            "job": 0,
+            "nodes": [
+              0
+            ],
+            "simulated_start": "0.000000",
+            "simulated_finish": "1.000000",
+            "native_start": "0.18793",
+            "native_inactive": "1.01008",
+            "native_expiration": "1.0"
+          },
+          {
+            "job": 1,
+            "nodes": [
+              1
+            ],
+            "simulated_start": "0.000000",
+            "simulated_finish": "0.999000",
+            "native_start": "0.1883042",
+            "native_inactive": "0.9997725",
+            "native_expiration": "1.0"
+          },
+          {
+            "job": 2,
+            "nodes": [
+              0,
+              1
+            ],
+            "simulated_start": "1.000000",
+            "simulated_finish": "11.000000",
+            "native_start": "1.0169275",
+            "native_inactive": "11.0006561",
+            "native_expiration": "11.0"
+          },
+          {
+            "job": 3,
+            "nodes": [
+              1
+            ],
+            "simulated_start": "0.999000",
+            "simulated_finish": "1.000000",
+            "native_start": "1.0071893",
+            "native_inactive": "1.0101786",
+            "native_expiration": "1.0"
+          }
+        ],
+        "simulated_node_intervals_do_not_overlap": true,
+        "native_run_to_inactive_node_intervals_do_not_overlap": true
+      }
+    }
+  },
+  "whole_second_delay_control": {
+    "fiction": {
+      "whole-second-boundary": {
+        "jobs": [
+          [
+            0,
+            1,
+            10,
+            10
+          ],
+          [
+            0,
+            1,
+            3,
+            1
+          ],
+          [
+            0,
+            2,
+            10,
+            10
+          ],
+          [
+            0,
+            1,
+            9,
+            9
+          ]
+        ],
+        "nodes": 2,
+        "runs": {
+          "none": {
+            "starts": [
+              "0.000000",
+              "0.000000",
+              "10.000000",
+              "20.000000"
+            ],
+            "diagnostic_delay": [
+              {
+                "simulation_event": 1700000001.0,
+                "delay_seconds": 1.1,
+                "clock_before": 1700000001.0001845,
+                "clock_after": 1700000002.210696,
+                "event_offset": 1.0,
+                "clock_before_offset": 1.0001845359802246,
+                "clock_after_offset": 2.21069598197937
+              }
+            ],
+            "controls": "none"
+          },
+          "clock": {
+            "starts": [
+              "0.000000",
+              "0.000000",
+              "10.000000",
+              "1.000000"
+            ],
+            "diagnostic_delay": [
+              {
+                "simulation_event": 1700000001.0,
+                "delay_seconds": 1.1,
+                "clock_before": 1700000001.000341,
+                "clock_after": 1700000002.2125056,
+                "event_offset": 1.0,
+                "clock_before_offset": 1.0003409385681152,
+                "clock_after_offset": 2.212505578994751
+              }
+            ],
+            "clock_queries": 13,
+            "queries_crossing_whole_second": 2,
+            "controls": "clock"
+          }
+        },
+        "input_sha256": "6c5a8e1364cdcb022a70b96b899f8bf49b69d8697763970ca2bb1ee05eb91292",
+        "scope": "Whole-second inputs; deliberately injected delivery delay, not a measurement of native computation time."
+      }
+    },
+    "dr_evt": [
+      {
+        "job": 0,
+        "submit": 0,
+        "nodes": 1,
+        "start": 0.0,
+        "finish": 10.0
+      },
+      {
+        "job": 1,
+        "submit": 0,
+        "nodes": 1,
+        "start": 0.0,
+        "finish": 1.0
+      },
+      {
+        "job": 2,
+        "submit": 0,
+        "nodes": 2,
+        "start": 10.0,
+        "finish": 20.0
+      },
+      {
+        "job": 3,
+        "submit": 0,
+        "nodes": 1,
+        "start": 1.0,
+        "finish": 10.0
+      }
+    ],
+    "checks": {
+      "none": {
+        "unchanged_durations": true,
+        "no_simulated_node_overlap": true
+      },
+      "clock": {
+        "unchanged_durations": true,
+        "no_simulated_node_overlap": true,
+        "planning_event_and_clock_seconds": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ]
+        ]
+      }
+    }
+  },
+  "fractional_full_limit_admission": {
+    "fiction": {
+      "fractional-limit": {
+        "jobs": [
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            1,
+            1,
+            0.9
+          ],
+          [
+            0,
+            2,
+            10,
+            10
+          ],
+          [
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "nodes": 2,
+        "runs": {
+          "none": {
+            "starts": [
+              "0.000000",
+              "0.000000",
+              "1.900000",
+              "0.900000"
+            ],
+            "controls": "none"
+          },
+          "clock": {
+            "starts": [
+              "0.000000",
+              "0.000000",
+              "1.900000",
+              "0.900000"
+            ],
+            "clock_queries": 13,
+            "queries_crossing_whole_second": 0,
+            "controls": "clock"
+          }
+        },
+        "input_sha256": "c1b49d3217d37b69370c0ed60b6e6194e156e38404dde7229e9491abd050d414"
+      }
+    },
+    "dr_evt": [
+      {
+        "job": 0,
+        "submit": 0,
+        "nodes": 1,
+        "start": 0.0,
+        "finish": 1.0
+      },
+      {
+        "job": 1,
+        "submit": 0,
+        "nodes": 1,
+        "start": 0.0,
+        "finish": 0.9
+      },
+      {
+        "job": 2,
+        "submit": 0,
+        "nodes": 2,
+        "start": 1.0,
+        "finish": 11.0
+      },
+      {
+        "job": 3,
+        "submit": 0,
+        "nodes": 1,
+        "start": 11.0,
+        "finish": 12.0
+      }
+    ],
+    "checks": {
+      "none": {
+        "unchanged_durations": true,
+        "no_simulated_node_overlap": true
+      },
+      "clock": {
+        "unchanged_durations": true,
+        "no_simulated_node_overlap": true,
+        "planning_event_and_clock_seconds": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "head_start_delay_with_clock": "0.900000"
+    }
+  },
+  "fractional_near_second_full_limit": {
+    "fiction": {
+      "fractional-limit": {
+        "jobs": [
+          [
+            0,
+            1,
+            1,
+            1
+          ],
+          [
+            0,
+            1,
+            1,
+            0.999
+          ],
+          [
+            0,
+            2,
+            10,
+            10
+          ],
+          [
+            0,
+            1,
+            1,
+            1
+          ]
+        ],
+        "nodes": 2,
+        "runs": {
+          "none": {
+            "starts": [
+              "0.000000",
+              "0.000000",
+              "1.000000",
+              "11.000000"
+            ],
+            "controls": "none"
+          },
+          "clock": {
+            "starts": [
+              "0.000000",
+              "0.000000",
+              "1.999000",
+              "0.999000"
+            ],
+            "clock_queries": 13,
+            "queries_crossing_whole_second": 2,
+            "controls": "clock"
+          }
+        },
+        "input_sha256": "ca7b72c687f6d22437fe4accf689cb949d03ff2a85b84529d306169eb180b404"
+      }
+    },
+    "dr_evt": [
+      {
+        "job": 0,
+        "submit": 0,
+        "nodes": 1,
+        "start": 0.0,
+        "finish": 1.0
+      },
+      {
+        "job": 1,
+        "submit": 0,
+        "nodes": 1,
+        "start": 0.0,
+        "finish": 0.999
+      },
+      {
+        "job": 2,
+        "submit": 0,
+        "nodes": 2,
+        "start": 1.0,
+        "finish": 11.0
+      },
+      {
+        "job": 3,
+        "submit": 0,
+        "nodes": 1,
+        "start": 11.0,
+        "finish": 12.0
+      }
+    ],
+    "checks": {
+      "none": {
+        "unchanged_durations": true,
+        "no_simulated_node_overlap": true
+      },
+      "clock": {
+        "unchanged_durations": true,
+        "no_simulated_node_overlap": true,
+        "planning_event_and_clock_seconds": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "head_start_delay_with_clock": "0.999000"
+    }
+  },
+  "native_precision_controls": {
+    "scope": "Real Flux execution; no Fiction, libfaketime, or timing patches.",
+    "libfaketime_loaded": false,
+    "max_start_delay_percent_default": 25,
+    "cases": {
+      "eight-second-limit": {
+        "inputs_cores_limit_runtime": [
+          [
+            1,
+            10,
+            10
+          ],
+          [
+            1,
+            3,
+            2.2
+          ],
+          [
+            2,
+            1,
+            0.1
+          ],
+          [
+            1,
+            8,
+            8
+          ]
+        ],
+        "initial_head_reservation_offset": 10,
+        "initial_head_status": "RESERVED",
+        "jobs": [
+          {
+            "job": 0,
+            "requested_limit": 10,
+            "command_runtime": 10,
+            "start_offset": 0.14817500114440918,
+            "finish_offset": 10.022167682647705,
+            "run_to_finish_seconds": 9.873992681503296,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 10,
+            "timeout": true
+          },
+          {
+            "job": 1,
+            "requested_limit": 3,
+            "command_runtime": 2.2,
+            "start_offset": 0.17095470428466797,
+            "finish_offset": 2.389087200164795,
+            "run_to_finish_seconds": 2.218132495880127,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 3,
+            "timeout": false
+          },
+          {
+            "job": 2,
+            "requested_limit": 1,
+            "command_runtime": 0.1,
+            "start_offset": 10.030568838119507,
+            "finish_offset": 10.152316570281982,
+            "run_to_finish_seconds": 0.12174773216247559,
+            "allocation_start_offset": 10,
+            "allocation_expiration_offset": 11,
+            "timeout": false
+          },
+          {
+            "job": 3,
+            "requested_limit": 8,
+            "command_runtime": 8,
+            "start_offset": 2.3987462520599365,
+            "finish_offset": 10.022257328033447,
+            "run_to_finish_seconds": 7.623511075973511,
+            "allocation_start_offset": 2,
+            "allocation_expiration_offset": 10,
+            "timeout": true
+          }
+        ]
+      },
+      "one-second-limit": {
+        "inputs_cores_limit_runtime": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            0.3
+          ],
+          [
+            2,
+            1,
+            0.1
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "initial_head_reservation_offset": 1,
+        "initial_head_status": "RESERVED",
+        "jobs": [
+          {
+            "job": 0,
+            "requested_limit": 1,
+            "command_runtime": 1,
+            "start_offset": 0.15170550346374512,
+            "finish_offset": 1.0121312141418457,
+            "run_to_finish_seconds": 0.8604257106781006,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 1,
+            "timeout": true
+          },
+          {
+            "job": 1,
+            "requested_limit": 1,
+            "command_runtime": 0.3,
+            "start_offset": 0.17392587661743164,
+            "finish_offset": 0.49405360221862793,
+            "run_to_finish_seconds": 0.3201277256011963,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 1,
+            "timeout": false
+          },
+          {
+            "job": 2,
+            "requested_limit": 1,
+            "command_runtime": 0.1,
+            "start_offset": 1.5244386196136475,
+            "finish_offset": 1.6483054161071777,
+            "run_to_finish_seconds": 0.12386679649353027,
+            "allocation_start_offset": 1,
+            "allocation_expiration_offset": 2,
+            "timeout": false
+          },
+          {
+            "job": 3,
+            "requested_limit": 1,
+            "command_runtime": 1,
+            "start_offset": 0.5031962394714355,
+            "finish_offset": 1.5168509483337402,
+            "run_to_finish_seconds": 1.0136547088623047,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 1,
+            "timeout": true
+          }
+        ]
+      }
+    }
+  }
+}

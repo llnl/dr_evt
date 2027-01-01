@@ -109,9 +109,32 @@ def observed_profile(path, capacity=CAPACITY):
     return samples
 
 
+def profiles_agree(first, second, time_tolerance=0.0):
+    """Allow only contiguous discrepancy windows within the output-time tolerance."""
+    if first == second:
+        return True
+    if time_tolerance <= 0 or not first or not second or first[-1][1] != second[-1][1]:
+        return False
+    changes = [{time: value for time, value in curve} for curve in (first, second)]
+    times = sorted(set(changes[0]) | set(changes[1]))
+    values = [0, 0]
+    mismatch_start = None
+    for time, end in zip(times, times[1:]):
+        values = [curve.get(time, value) for curve, value in zip(changes, values)]
+        if values[0] != values[1]:
+            if mismatch_start is None:
+                mismatch_start = time
+            if end - mismatch_start > time_tolerance + 1e-9:
+                return False
+        else:
+            mismatch_start = None
+    return True
+
+
 def simulator_case(case, jobs, binary, policy, depth, reservations, total_nodes=CAPACITY,
                    resource_model='capacity', placement_optimizations='all',
-                   placement_order='low', coarse_filter=False, timeout=30):
+                   placement_order='low', coarse_filter=False, timeout=30,
+                   output_time_tolerance=0.0):
     trace, output, resources = (case / filename for filename in
                                ('dr_evt-input.csv', 'dr_evt-output.csv', 'dr_evt-resources.csv'))
     with trace.open('w', newline='') as stream:
@@ -159,7 +182,8 @@ def simulator_case(case, jobs, binary, policy, depth, reservations, total_nodes=
             raise AssertionError(('simulator row order/input changed', index, row))
         result.append({'job': index, 'submit': arrival, 'nodes': int(row['num_nodes']),
                        'start': float(row['begin_time']), 'finish': float(row['end_time'])})
-    if profile(result, total_nodes) != observed_profile(resources, total_nodes):
+    if not profiles_agree(profile(result, total_nodes),
+                          observed_profile(resources, total_nodes), output_time_tolerance):
         raise AssertionError(('simulator resource trace disagrees with its jobs',
                               profile(result, total_nodes), observed_profile(resources, total_nodes)))
     return result

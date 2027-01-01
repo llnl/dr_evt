@@ -1,0 +1,327 @@
+{
+  "purpose": "Native integer-second allocation spans and execution deadline reproducer",
+  "time_units": "seconds relative to each case origin",
+  "timestamp_source": "Flux job-manager start and finish events",
+  "scheduler": {
+    "policy": "hybrid",
+    "queue_depth": 64,
+    "reservation_depth": 32,
+    "match_policy": "low",
+    "cores": 2
+  },
+  "flux_version": "0.91.0-35-gd0309fcf0",
+  "default_max_start_delay_percent": 25,
+  "reproduce": "bash validation/flux/run_native_precision.sh validation/flux/results/native-precision-repeat",
+  "recorded_example": {
+    "scope": "Real Flux execution; no Fiction, libfaketime, or timing patches.",
+    "libfaketime_loaded": false,
+    "cases": {
+      "eight-second-limit": {
+        "inputs_cores_limit_sleep": [
+          [
+            1,
+            10,
+            10
+          ],
+          [
+            1,
+            3,
+            2.2
+          ],
+          [
+            2,
+            1,
+            0.1
+          ],
+          [
+            1,
+            8,
+            8
+          ]
+        ],
+        "initial_head_reservation": {
+          "status": "RESERVED",
+          "time": 10
+        },
+        "jobs": [
+          {
+            "job": 0,
+            "requested_limit": 10,
+            "command_runtime": 10,
+            "start_offset": 0.14817500114440918,
+            "finish_offset": 10.022167682647705,
+            "run_to_finish_seconds": 9.873992681503296,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 10,
+            "timeout": true
+          },
+          {
+            "job": 1,
+            "requested_limit": 3,
+            "command_runtime": 2.2,
+            "start_offset": 0.17095470428466797,
+            "finish_offset": 2.389087200164795,
+            "run_to_finish_seconds": 2.218132495880127,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 3,
+            "timeout": false
+          },
+          {
+            "job": 2,
+            "requested_limit": 1,
+            "command_runtime": 0.1,
+            "start_offset": 10.030568838119507,
+            "finish_offset": 10.152316570281982,
+            "run_to_finish_seconds": 0.12174773216247559,
+            "allocation_start_offset": 10,
+            "allocation_expiration_offset": 11,
+            "timeout": false
+          },
+          {
+            "job": 3,
+            "requested_limit": 8,
+            "command_runtime": 8,
+            "start_offset": 2.3987462520599365,
+            "finish_offset": 10.022257328033447,
+            "run_to_finish_seconds": 7.623511075973511,
+            "allocation_start_offset": 2,
+            "allocation_expiration_offset": 10,
+            "timeout": true
+          }
+        ]
+      },
+      "one-second-limit": {
+        "inputs_cores_limit_sleep": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            0.3
+          ],
+          [
+            2,
+            1,
+            0.1
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "initial_head_reservation": {
+          "status": "RESERVED",
+          "time": 1
+        },
+        "jobs": [
+          {
+            "job": 0,
+            "requested_limit": 1,
+            "command_runtime": 1,
+            "start_offset": 0.15170550346374512,
+            "finish_offset": 1.0121312141418457,
+            "run_to_finish_seconds": 0.8604257106781006,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 1,
+            "timeout": true
+          },
+          {
+            "job": 1,
+            "requested_limit": 1,
+            "command_runtime": 0.3,
+            "start_offset": 0.17392587661743164,
+            "finish_offset": 0.49405360221862793,
+            "run_to_finish_seconds": 0.3201277256011963,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 1,
+            "timeout": false
+          },
+          {
+            "job": 2,
+            "requested_limit": 1,
+            "command_runtime": 0.1,
+            "start_offset": 1.5244386196136475,
+            "finish_offset": 1.6483054161071777,
+            "run_to_finish_seconds": 0.12386679649353027,
+            "allocation_start_offset": 1,
+            "allocation_expiration_offset": 2,
+            "timeout": false
+          },
+          {
+            "job": 3,
+            "requested_limit": 1,
+            "command_runtime": 1,
+            "start_offset": 0.5031962394714355,
+            "finish_offset": 1.5168509483337402,
+            "run_to_finish_seconds": 1.0136547088623047,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 1,
+            "timeout": true
+          }
+        ]
+      }
+    }
+  },
+  "standalone_verification": {
+    "scope": "Real Flux execution; no Fiction, libfaketime, or timing patches.",
+    "libfaketime_loaded": false,
+    "cases": {
+      "eight-second-limit": {
+        "inputs_cores_limit_sleep": [
+          [
+            1,
+            10,
+            10
+          ],
+          [
+            1,
+            3,
+            2.2
+          ],
+          [
+            2,
+            1,
+            0.1
+          ],
+          [
+            1,
+            8,
+            8
+          ]
+        ],
+        "initial_head_reservation": {
+          "status": "RESERVED",
+          "time": 10
+        },
+        "jobs": [
+          {
+            "job": 0,
+            "requested_limit": 10,
+            "command_runtime": 10,
+            "start_offset": 0.15140366554260254,
+            "finish_offset": 10.017186164855957,
+            "run_to_finish_seconds": 9.865782499313354,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 10,
+            "timeout": true
+          },
+          {
+            "job": 1,
+            "requested_limit": 3,
+            "command_runtime": 2.2,
+            "start_offset": 0.17462539672851562,
+            "finish_offset": 2.3888628482818604,
+            "run_to_finish_seconds": 2.2142374515533447,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 3,
+            "timeout": false
+          },
+          {
+            "job": 2,
+            "requested_limit": 1,
+            "command_runtime": 0.1,
+            "start_offset": 10.025818824768066,
+            "finish_offset": 10.146231889724731,
+            "run_to_finish_seconds": 0.12041306495666504,
+            "allocation_start_offset": 10,
+            "allocation_expiration_offset": 11,
+            "timeout": false
+          },
+          {
+            "job": 3,
+            "requested_limit": 8,
+            "command_runtime": 8,
+            "start_offset": 2.3966851234436035,
+            "finish_offset": 10.01711916923523,
+            "run_to_finish_seconds": 7.620434045791626,
+            "allocation_start_offset": 2,
+            "allocation_expiration_offset": 10,
+            "timeout": true
+          }
+        ]
+      },
+      "one-second-limit": {
+        "inputs_cores_limit_sleep": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            0.3
+          ],
+          [
+            2,
+            1,
+            0.1
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "initial_head_reservation": {
+          "status": "RESERVED",
+          "time": 1
+        },
+        "jobs": [
+          {
+            "job": 0,
+            "requested_limit": 1,
+            "command_runtime": 1,
+            "start_offset": 0.15210628509521484,
+            "finish_offset": 1.019063949584961,
+            "run_to_finish_seconds": 0.8669576644897461,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 1,
+            "timeout": true
+          },
+          {
+            "job": 1,
+            "requested_limit": 1,
+            "command_runtime": 0.3,
+            "start_offset": 0.1743922233581543,
+            "finish_offset": 0.48781752586364746,
+            "run_to_finish_seconds": 0.31342530250549316,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 1,
+            "timeout": false
+          },
+          {
+            "job": 2,
+            "requested_limit": 1,
+            "command_runtime": 0.1,
+            "start_offset": 1.5130743980407715,
+            "finish_offset": 1.6482970714569092,
+            "run_to_finish_seconds": 0.1352226734161377,
+            "allocation_start_offset": 1,
+            "allocation_expiration_offset": 2,
+            "timeout": false
+          },
+          {
+            "job": 3,
+            "requested_limit": 1,
+            "command_runtime": 1,
+            "start_offset": 0.49425530433654785,
+            "finish_offset": 1.506415605545044,
+            "run_to_finish_seconds": 1.012160301208496,
+            "allocation_start_offset": 0,
+            "allocation_expiration_offset": 1,
+            "timeout": true
+          }
+        ]
+      }
+    },
+    "source_sha256": {
+      "flux-sched/resource/modules/resource_match.cpp": "9e79ab8f62dc948ea65ececafa7f0471b221ff40302cdff67cfd17e8248330d6",
+      "flux-core/src/modules/job-exec/job-exec.c": "8532623d56429c11cf3beb9158f1b38a0f305637e0d7b4403ba242097a558ae4"
+    }
+  }
+}
