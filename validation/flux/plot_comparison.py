@@ -236,8 +236,9 @@ def main():
     args = parser.parse_args()
     if args.plot_input:
         data = json.loads(args.plot_input.read_text())
-        if not data['entry'].get('per_pass_accounting'):
-            parser.error('Saved input must use per_pass_accounting')
+        if (not data['entry'].get('per_pass_accounting')
+                and data['entry'].get('resource_model', data['entry'].get('dr_evt_resource_model')) != 'placement'):
+            parser.error('Saved input must use per_pass_accounting or placement')
         capture = dict(data['capture'], case='.')
         plot_case(data['entry'], capture, args.plot_input.parent, data['capacity'])
         return
