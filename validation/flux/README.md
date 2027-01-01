@@ -20,6 +20,16 @@ are reported separately; it is not a real-Flux timing reference.
 The same timing controls can also be tested with unchanged fractional Lassen
 durations using the separate `event-time` option described there.
 
+The [native allocation-time precision reproducer](NATIVE_PRECISION.md) runs
+real Flux jobs without Fiction. It captures a backfill job receiving less than
+its requested runtime and a short job delaying a reservation after Flux adjusts
+its expiration. The standalone command is:
+
+```sh
+bash validation/flux/run_native_precision.sh \
+  validation/flux/results/native-precision-repeat
+```
+
 ## Build and run the checks
 
 Install Git and Docker on the host. The image provides Linux dependencies;

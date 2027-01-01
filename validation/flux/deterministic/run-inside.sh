@@ -6,6 +6,9 @@ FLUX_VERSION=$(cat /workspace/flux-core.version)
 export LD_LIBRARY_PATH=/workspace/install/lib:/workspace/install/lib64
 export PKG_CONFIG_PATH=/workspace/install/lib/pkgconfig:/workspace/install/lib64/pkgconfig
 eval "$(flux env)"
+if [ "$1" = native-precision ]; then
+    exec timeout 120 flux start python3 /validation/native_precision.py "$3"
+fi
 if [ "$1" = timing-effects ]; then
     exec timeout 120 flux start python3 /validation/deterministic/test_timing_effects.py "$3"
 fi

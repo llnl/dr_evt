@@ -242,7 +242,9 @@ timer and can adjust expiration when a short job's execution start is late
 (`jobinfo_adjust_expiration` and `jobinfo_set_expiration`). A stored expiration
 earlier than a native `t_run` field alone therefore does not establish how real
 Flux would execute the job. The confirmed reservation delay above is stronger
-evidence of a validation defect. The exact fractional trace has not been replayed as real execution.
+evidence of a validation defect. Separate native controls below establish the
+related precision effect outside Fiction; the exact fractional trace has not
+been replayed as real execution.
 
 To reproduce with fresh output directories:
 
@@ -254,6 +256,46 @@ bash validation/flux/deterministic/run.sh fiction-timing-fractional-early determ
 bash validation/flux/deterministic/run.sh fiction-timing-fractional-limit deterministic \
   validation/flux/results/fiction-timing-fractional-limit-repeat
 ```
+
+## Native allocation precision and execution deadlines
+
+[native_precision.py](../native_precision.py) runs real `sleep` commands on two cores through
+Flux's normal `job-exec`. It uses the unpatched scheduler and checks that
+`libfaketime` is absent from the process mappings. It does not use Fiction or
+inject delays. The resource module's `info` RPC captures the head's initial
+reservation before the first occupant finishes.
+
+In the eight-second control, jobs `(cores,limit,command_runtime)` are
+`(1,10,10)`, `(1,3,2.2)`, `(2,1,0.1)`, `(1,8,8)`. The head is reserved for
+10 s. Backfill starts at 2.398746 s but its allocation span is 2–10 s. It
+times out at 10.022257 after 7.623511 seconds, before its eight-second command
+can finish. The head starts at 10.030569. A prior run gave the same pattern:
+backfill start 2.414901, timeout finish 10.022903, elapsed 7.608003 seconds.
+
+In the one-second control, jobs are `(1,1,1)`, `(1,1,0.3)`, `(2,1,0.1)`,
+`(1,1,1)`. The head is reserved for 1 s. Backfill starts at 0.503196 with
+allocation span 0–1 s and finishes at 1.516851. The head starts at 1.524439.
+Flux's default `max-start-delay-percent` is 25: a sufficiently late short start
+extends the effective execution deadline, even though the allocation's recorded
+expiration remains 1. A prior run also delayed the head to 1.523424.
+
+These controls establish a real precision limitation. Keeping the rounded
+allocation deadline can reduce available runtime; adjusting it for a short
+job can delay a reservation. They are not overlap or capacity violations and
+do not attribute Lassen's matching improvement to a cause.
+
+Raw event logs, allocations, and reservation replies are in
+`results/native-precision-reservations/`; the earlier controls are in
+`results/native-precision/`. Reproduce with a fresh output directory:
+
+```sh
+bash validation/flux/run_native_precision.sh \
+  validation/flux/results/native-precision-repeat
+```
+
+The [standalone reproducer documentation](../NATIVE_PRECISION.md) lists each
+job's inputs and links the saved compact evidence. This command needs no
+Fiction installation, timing modules, or private trace mount.
 
 ## Build and run
 

@@ -443,6 +443,34 @@ truncating 0.9 to 0 makes its forecast finish look like 1 instead of 1.9.
 This is not a valid scheduling improvement. It demonstrates a defect in the
 Fiction/Fluxion validation setup.
 
+Separate two-core controls run real `sleep` commands through Flux's `job-exec`,
+without Fiction, `libfaketime`, timing patches, or injected delay. They confirm
+that whole-second allocation timestamps also affect native execution. An
+eight-second backfill starts at 2.398746 s with a recorded allocation span
+of 2–10 s. It times out at 10.022257, after about 7.624 seconds of execution,
+and the head reserved for 10 starts at 10.030569. The backfill does not receive
+its full requested eight seconds.
+
+For a one-second backfill, native Flux adjusts the execution deadline when the
+delay from the allocation timestamp to the execution start exceeds 25% of the
+limit. In this control, the backfill starts at 0.503196 s with allocation span
+0–1 s and finishes at 1.516851. The head was explicitly reserved for 1 s but
+starts at 1.524439. This demonstrates a native precision limitation: retaining
+the original deadline can shorten a job's runtime; extending it for a short
+job can delay a reservation. These synthetic controls do not explain all Lassen
+differences. The exact fractional Fiction trace has not been replayed as real
+execution. These native controls include fractional command runtimes; they do
+not test the whole-second simulated-event conditions above.
+
+The [native precision reproducer](https://github.com/LLNL/dr_evt/blob/main/validation/flux/NATIVE_PRECISION.md)
+lists the jobs and saved evidence. With the existing native validation image
+and build volume, run it in a fresh output directory:
+
+```sh
+bash validation/flux/run_native_precision.sh \
+  validation/flux/results/native-precision-repeat
+```
+
 The focused traces, delay records, and starts are described in the
 [timing-control harness](https://github.com/LLNL/dr_evt/blob/main/validation/flux/deterministic/README.md).
 The 8- and 32-job simultaneous-release traces each ran three times with saved
