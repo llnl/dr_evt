@@ -12,6 +12,14 @@ experiments. The historical comparisons use DR_EVT's capacity-count scheduler an
 `--resource-model placement`, which selects exact node identities through the
 main simulator and uses its supported timestamp-based examination budget.
 
+The optional [deterministic validation mode](deterministic/README.md) uses
+original whole-second durations, event-time planning, and an explicit boundary
+around Fiction's existing event batches. It changes normal Fiction's timing
+behavior solely for scheduler-policy comparisons. Its runtime and limitations
+are reported separately; it is not a real-Flux timing reference.
+The same timing controls can also be tested with unchanged fractional Lassen
+durations using the separate `event-time` option described there.
+
 ## Build and run the checks
 
 Install Git and Docker on the host. The image provides Linux dependencies;
@@ -173,6 +181,11 @@ allocation or reservation decisions. These controls are specific to Fiction;
 they do not use the Slurm adapter's `TIME` counter or dispatch-acknowledgement
 mechanism. Native revisions, synchronization patches, configurations and hashes
 identify the tested setup. A match applies to that recorded workload and setup.
+
+`batch_job_starts=true` is enabled with and without the optional timing changes.
+It buffers start acknowledgments until scheduling settles; it does not hold
+scheduling during completion delivery. The optional completion boundary provides
+that separate control. Flux housekeeping's `release-after` mechanism is not used.
 
 Published figures, plotting data, and compact evidence are checked into
 `docs/_static/scheduler-validation/` and `evidence/`. Raw logs, diagnostic runs,

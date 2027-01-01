@@ -37,6 +37,14 @@ The native scheduler owns the waiting queue and resource allocations.
 Read-only synchronization and resource-snapshot extensions support this handshake
 without changing allocation, scheduling, or backfill rules.
 
+All Fiction validation runs use `batch_job_starts=true`, including runs without
+the two timing changes below. This existing Fiction setting buffers job-start
+acknowledgments and flushes them after scheduling settles. It does not prevent
+Fluxion from scheduling between completion deliveries. The added scheduling
+hold pauses scheduling until all releases in the batch have
+been delivered. Flux housekeeping's `release-after` mechanism is not used in
+these runs.
+
 ## Results
 
 ### FCFS without backfill: identical sched-simple run
@@ -138,6 +146,27 @@ fencing are disabled, and queue-depth accounting is unchanged. The capacity
 and placement columns use different durations, so they do not isolate placement
 alone.
 
+All four placement validations have completed. The two timing changes mean
+planning from event time and waiting for all releases in a completion batch;
+their mechanisms are explained under Divergence analysis. A matching start
+means the same job starts at the same millisecond in DR_EVT and Fiction.
+
+| Job durations | Both timing changes | Matching starts / 2,000 | Source of placement plots |
+|---|---|---:|---|
+| Original | Disabled | 1,351 | No |
+| Original | Enabled | 1,351 | No |
+| Modified | Disabled | 1,709 | Yes |
+| Modified | Enabled | 1,709 | No |
+
+With modified durations and both timing changes, all 2,953 ownership snapshots
+passed. Between the two modified-duration runs, job 1942 starts 90.77 seconds
+earlier and job 1947 starts 90.77 seconds later with the controls; all other
+starts are unchanged. Neither
+job matches DR_EVT in either run, so the total remains 1,709. The recorded
+Fiction process times were 387.0 s without the controls and 404.0 s with them.
+These are single runs, not a general overhead estimate. The existing plots
+retain the modified-duration run without the timing changes.
+
 All 2,000 jobs completed, and 2,953 native ownership snapshots passed capacity,
 ownership, duration, and resource-area audits. Optional reservation snapshots
 were skipped after their lookups caused an earlier attempt to time out after
@@ -228,14 +257,65 @@ assignments or agreement with real Flux.
 
 ### Deterministic validation with original durations
 
-An optional validation mode removes clock advance and intermediate scheduling
-between notifications in a same-time batch without changing job durations.
-Fiction already groups events by timestamp; the added boundary ensures Fluxion
-consumes that batch before scheduling. A test-only resource module uses the
-event's whole-second timestamp for planning while the virtual clock continues
-to run. The mode checks original durations, active clock instrumentation, and
-settled batch boundaries. With the original whole-second traces, every compared
-waiting-job start matched; repeat runs check reproducibility.
+Two test-only changes control when Fluxion makes scheduling decisions:
+
+1. **Don’t let time spent by Fluxion calculating affect the simulated schedule.**
+
+   Suppose a job ends at simulated time 100 seconds. Fluxion takes some real
+   time to decide which job to start next. During that calculation, Fiction’s
+   clock may reach 101.
+
+   The change tells Fluxion: “Make this decision using 100 seconds, when the
+   job ended.” Taking longer to calculate should not change which jobs fit
+   before a reservation.
+
+   The test hook extends Fiction's `FakeTimeController.advance_to` to save
+   the event's time in `/tmp/dr_evt_event_time`. A patch to Fluxion's resource
+   module, `resource_match.cpp`, reads that time when planning reservations
+   instead of reading the system clock supplied by `libfaketime`. Those system
+   time reads still advance with elapsed real time; Fluxion still plans in
+   whole seconds.
+
+   Only the time used for planning changes. Other Flux components can still
+   read Fiction's advancing emulated clock, and real-time timeouts still apply.
+   This modification does not guarantee that arbitrarily long calculations
+   have no effect on the rest of Fiction.
+
+2. **Release all resources from jobs ending together before deciding what starts next.**
+
+   Suppose two jobs end at the same time. Each releases two nodes.
+
+   Without the change, Fluxion might make a decision after the first release,
+   when only two nodes are free. A waiting job needing four nodes cannot start
+   yet.
+
+   With the change, Fluxion waits for both releases. It then sees four free
+   nodes and can consider starting that waiting job.
+
+   Fiction already groups events by simulated time. Before it delivers that
+   group, the test hook sends `sched.validation-begin`. The patched Fluxion
+   qmanager holds scheduling while Flux processes completions and releases
+   resources. Fiction's jobtap waits for the expected job states, then the
+   extended `sched.quiescent` handshake checks with the Flux job manager that
+   resource releases and allocation requests have reached the scheduler. It
+   removes the hold and lets Fluxion schedule until settled. Fiction's
+   `Simulation.quiescent_cb` checks `sched.validation-state` to confirm the
+   hold was removed and records the completed group. This is separate from
+   `batch_job_starts=true`, which buffers start acknowledgments.
+
+The first change controls the time used for the decision. The second controls
+the resources available when making it.
+
+The Fiction hooks are in
+[sitecustomize.py](https://github.com/LLNL/dr_evt/blob/main/validation/flux/deterministic/sitecustomize.py).
+[build.py](https://github.com/LLNL/dr_evt/blob/main/validation/flux/deterministic/build.py)
+builds the patched Fluxion resource and qmanager modules. These are optional
+validation changes to both Fiction and Fluxion.
+
+These changes preserve job durations. The mode checks original inputs, active
+clock instrumentation, and completed batch delivery. With the original
+whole-second traces, every compared waiting-job start matched; repeat runs
+check reproducibility.
 
 This deliberately changes normal Fiction's timing behavior to allow comparison
 of scheduler policies. It is a modified validation reference, and does not test
@@ -255,12 +335,123 @@ reservation limits, and node-selection rules remain unchanged.
 The mode accepts whole-second arrivals, limits, and durations and verifies that
 starts remain on that grid. It rejects fractional inputs; DR_EVT placement does
 not currently offer Fluxion's whole-second planning semantics for such traces.
+With whole-second simulated events and saved planning time, truncation loses
+no planning precision. Whole-second runtimes alone are insufficient if arrivals
+or starts contain fractions.
+An additional test option preserves fractional durations while enabling the
+same event-time planning and completion-batch boundaries. On the original
+2,000-job Lassen trace, DR_EVT and Fiction with both changes had matching
+start times for **1,351 jobs (67.55%)**, with 1,650 within one minute and 1,956 within
+ten minutes. Both timing controls were verified active, and all 2,920 native
+ownership snapshots passed the audits. This is worse than the duration-offset
+run's 1,709 matching starts, so the placement plots above retain that run.
+The timing controls did not improve this Lassen comparison; fractional planning
+precision and queue-depth accounting remain different between the schedulers.
+At the first mismatch, only job 102 ends. Job 345 starts at 10,174.937 s in
+DR_EVT and 10,180 s in Fiction. The offset run retains that mismatch, with
+DR_EVT starting it at 10,174.939 s. Its extra matches occur later, so the higher
+match count does not establish that simultaneous completions caused the Lassen
+divergence. The cause of that later improvement has not been isolated.
+
+Comparing original durations with both timing changes against modified durations
+without them, the first raw start-time difference is small: jobs 55, 58, and 60
+move from 67.007000 s to 67.007070 s. A one-second cut later matters directly:
+job 101 finishes almost a second earlier, letting job 92 start at 1,929.762990 s
+instead of 1,930.761000 s.
+
+The first change in job start order occurs around 50,605 s. The one-second cut
+on job 339 lets job 845 start and finish earlier, reversing these two releases:
+
+| Release | Original durations | Modified durations |
+|---|---:|---:|
+| Job 845 | 50,605.347000 s | 50,604.364510 s |
+| Job 908 | 50,605.240000 s | 50,605.263330 s |
+
+In the original run, job 964 takes the four nodes released by job 908. In the
+modified run, jobs 962, 963, and 965 take those nodes first. Job 964 waits and
+later uses different nodes. This identifies where the runs take different paths;
+it does not isolate the cause of all 358 additional matching starts.
+
+For original durations, enabling the timing changes left every Fiction start
+and completion time unchanged. With identical inputs and ownership audits,
+Fiction took **390.1 s without the changes** and **404.8 s
+with the controls**, about **3.8% additional runtime**. These are single
+sequential runs, excluding installation and module builds; they do not establish
+a general overhead estimate. The
+[provenance](../_static/scheduler-validation/fluxion-placement/provenance.json)
+records both timings and the verified module hashes.
+
 Small queue-depth settings can also expose a native Fluxion reservation-restart
 loop that does not become quiescent. The controlled comparisons therefore do
 not establish convergence for arbitrary queue and reservation depths. See the
 [Fiction harness](https://github.com/LLNL/dr_evt/blob/main/validation/flux/README.md)
 for the optional mode and its controls. The published normal-Fiction results
-above retain their original reference.
+above identify which timing reference and durations they use.
+
+### Whole-second validation and fractional-time limits
+
+A 66-job trace demonstrates saved planning time under ordinary Fiction
+submission and scheduling work, with no injected delay or modified durations.
+All jobs arrive at 0 on 4,096 nodes, using hybrid backfill with Q=64 and R=32.
+
+| Job | Nodes | Actual runtime | Time limit |
+|---|---:|---:|---:|
+| 0 | 1 | 10 s | 10 s |
+| 1 | 4,095 | 1 s | 3 s |
+| 2 | 4,096 | 10 s | 10 s |
+| 3–64 | 4,096 each | 1 s each | 1 s each |
+| 65 | 4,095 | 9 s | 9 s |
+
+Job 1 releases 4,095 nodes at simulated time 1. Job 0 retains the last node
+until 10, when job 2 is reserved to start. Job 65 can run for its full
+nine-second limit from 1 to 10. It is the 64th waiting job, within Q=64.
+
+In the first repeat without either control, the system clock was at 4.726682 when
+Fiction selected job 1's completion at simulated time 1. Planning from the
+later system time rejects job 65's backfill; it starts at 82. With saved
+planning time, Fluxion uses 1 and starts job 65 at 1, matching DR_EVT.
+Normal submission, communication, and scheduling work contribute to the clock
+advance; this test does not isolate Fluxion calculation time alone.
+
+Three repeats per mode produced these results:
+
+| Timing controls | Matching DR_EVT starts in each repeat | Job 65 start |
+|---|---:|---:|
+| Neither | 65/66 | 82 s |
+| Saved planning time | 66/66 | 1 s |
+| Saved planning time and scheduling hold | 66/66 | 1 s |
+
+All six modified runs had identical simulated starts, completions, and node
+assignments. Input hashes, unchanged runtimes, whole-second events, and exclusive
+node ownership passed checks. Their 13,508 planning queries used saved event
+time; the system clock was ahead in 12,607 queries, by as much as nine seconds.
+Three DR_EVT runs were also identical. This establishes repeatability and
+agreement for this whole-second test, with the
+[checks and build hashes](https://github.com/LLNL/dr_evt/blob/main/validation/flux/evidence/fiction-whole-second-checks.json)
+saved as evidence. It does not establish determinism for arbitrary workloads.
+
+The earlier four-job control injects a 1.1-second delivery delay to test the
+same mechanism. Its trace and measured results remain in the timing-control
+harness. The 66-job test demonstrates the effect without that artificial delay.
+
+A separate fractional trace confirms an admission defect in this reference
+setup. Job 1 releases at 0.9 s, job 2 is planned for 1 s, and job 3 has both
+runtime and limit equal to 1 s. Fiction admits job 3 at 0.9 and delays job 2
+to 1.9, with and without saved planning time. DR_EVT starts job 2 at 1 and job
+3 at 11. The backfill cannot fit its full requested limit before the reservation;
+truncating 0.9 to 0 makes its forecast finish look like 1 instead of 1.9.
+This is not a valid scheduling improvement. It demonstrates a defect in the
+Fiction/Fluxion validation setup.
+
+The focused traces, delay records, and starts are described in the
+[timing-control harness](https://github.com/LLNL/dr_evt/blob/main/validation/flux/deterministic/README.md).
+The 8- and 32-job simultaneous-release traces each ran three times with saved
+planning time, with and without the scheduling hold. All starts matched DR_EVT
+(10/10 and 41/41), and node assignments were identical across runs. These traces
+were already reproducible with saved planning time alone; they do not show that
+the hold is needed. A separate native handshake test confirmed that scheduling
+waits while releases are processed and resumes after `sched.quiescent` removes
+the hold.
 
 ### Minimal reproducer for backfill start-time differences
 

@@ -96,7 +96,11 @@ def plot_case(entry, capture, root, capacity):
     signed_wait = waits[1] - waits[0]
     result = {
         'case': entry['case'], 'jobs': len(schedules[0]), 'capacity': capacity,
-        'per_pass_accounting': True, 'queue_depth': entry['reference_queue_depth'],
+        'per_pass_accounting': entry['per_pass_accounting'],
+        'resource_model': entry.get('resource_model', entry.get('dr_evt_resource_model', 'capacity')),
+        'event_time_planning': entry.get('event_time_planning', False),
+        'completion_batch_boundaries': entry.get('completion_batch_boundaries', False),
+        'queue_depth': entry['reference_queue_depth'],
         'window_seconds': [start, end],
         'waiting_seconds': dict(zip(LABELS, wait_stats)),
         'utilization_percent': dict(zip(LABELS, utilizations)),
@@ -131,6 +135,10 @@ def plot_case(entry, capture, root, capacity):
              f"fiction match policy: {entry['fiction_match_policy']}")
     if entry.get('fiction_scheduler') == 'sched-simple':
         title += ' · scheduler: sched-simple'
+    if entry.get('event_time_planning'):
+        title += ' · event-time planning'
+    if entry.get('completion_batch_boundaries'):
+        title += ' · complete event batches'
     figure, axis = plt.subplots(figsize=(12, 5), layout='constrained')
     figure.suptitle(title)
     for i, (label, color) in enumerate(zip(LABELS, COLORS)):
