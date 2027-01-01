@@ -30,6 +30,99 @@ bash validation/flux/run_native_precision.sh \
   validation/flux/results/native-precision-repeat
 ```
 
+## Modified Lassen duration experiment
+
+Prepare the first 2,000 jobs from the original Lassen trace, then run validation
+and plotting with that prepared trace:
+
+```sh
+python3 validation/flux/offset_job_durations.py lassen-756-01.csv \
+  validation/flux/results/lassen-prepared
+bash validation/flux/validate_with_offset_durations.sh \
+  validation/flux/results/lassen-prepared validation/flux/results/lassen-validation
+```
+
+Use a fresh output directory. This requires the existing native validation
+image/build volume and the `dr_evt_build` container with
+`/tmp/head_build/simulator` and `libdr_evt.so`. Both simulators receive the same
+modified jobs and use 756 whole nodes, hybrid backfill R=32/Q=64, and no release
+delay. DR_EVT uses placement `low`; Fiction/Fluxion uses `lonodex`.
+
+`offset_job_durations.py` changes durations to separate simultaneous completions.
+`validate_with_offset_durations.sh` reads that prepared trace, runs both simulators in
+Docker, and generates plots. It preserves the prepared durations and uses normal
+Fiction with the timing controls disabled.
+
+### Why modify durations?
+
+DR_EVT applies all job completions at one timestamp before scheduling.
+Fluxion can schedule between completion deliveries. Small duration offsets
+separate tied completions so DR_EVT can also schedule between them.
+
+`offset_job_durations.py` adds `0.00001 * (zero_based_job_id + 1)` seconds to each
+actual duration. It subtracts one second first if the addition would exceed
+the time limit. Arrivals and limits stay unchanged, and fractional durations
+are retained. For this 2,000-job trace, offsets range from 0.00001 to 0.02000
+seconds and 264 jobs need the cut. Distinct offsets do not guarantee distinct
+completion times once starts change. To prepare only:
+
+```sh
+python3 validation/flux/offset_job_durations.py lassen-756-01.csv /tmp/lassen-offset
+```
+
+`prepared/` contains the CSV, normalized jobs, and `preparation.json`, which
+records every duration change and the source and modified hashes. The replay
+saves schedules, metrics, timings, and reproduction inputs under `validation/`.
+Start-time plots are in `plots/`; resource-use and waiting-time plots are in
+the validation case directory. Figures are saved as PNG, SVG, and PDF.
+
+### Completed run
+
+Results in `results/lassen-offset/`:
+
+| Job-start comparison | Result |
+|---|---:|
+| Same start at millisecond precision | 1,709/2,000 (85.45%) |
+| Within one minute | 1,840/2,000 (92%) |
+| Within ten minutes | 1,965/2,000 (98.25%) |
+| Mean absolute difference | 37.7195 s |
+| Maximum absolute difference | 5,085.612 s |
+
+The published original-duration run had 1,351 matching starts (67.55%).
+This run has 358 more, but normal Fiction can vary between runs, so this
+comparison alone cannot assign all the improvement to the offsets.
+
+A rerun with original durations, event-time planning, and completion-batch
+boundaries matched 1,351/2,000 starts, reproducing the original published
+schedules. Both timing controls were verified active. They did not improve
+this Lassen comparison, so the documentation retains the offset run's plots.
+
+This run uses normal Fiction's clock. The clock advances while Fluxion works,
+and Fluxion plans from that later whole second. Processing-time variation can
+change reservation decisions. The offsets leave this behavior and queue-depth
+accounting unchanged. The separate [deterministic mode](deterministic/README.md)
+uses event-time planning and explicit event-batch boundaries; its runtime cost
+and limitations are documented there.
+
+Start equality uses rounded millisecond values; some offsets are smaller than
+that output precision. The plot orders jobs by Fiction's starts, so the DR_EVT
+curve can dip when it starts jobs in a different order. The documentation uses
+the offset run's placement figures; the earlier original-duration figures
+remain in Git history.
+
+All 2,000 jobs completed, and 2,953 native ownership snapshots passed the
+capacity, ownership, duration, and resource-area audits. The replay skips
+optional per-job reservation snapshots: their lookups caused the first attempt
+to time out after 30 minutes. Native ownership snapshots remain enabled; the
+manifest records both settings. The general validator collects reservation
+snapshots by default.
+
+This replay allows resource/job CSV discrepancies only in contiguous windows
+of at most one millisecond, because DR_EVT's two output paths can round a
+transition to adjacent milliseconds. Longer discrepancies fail, and the other
+audits still apply. The manifest records this tolerance; the validator's
+default remains zero. This audit tolerance is separate from start equality.
+
 ## Build and run the checks
 
 Install Git and Docker on the host. The image provides Linux dependencies;

@@ -1,4 +1,4 @@
-"""Prepare a Lassen trace for comparing DR_EVT and Fiction job starts.
+"""Offset job durations to separate completions for DR_EVT/Fluxion validation.
 
 The default offset treatment adds 0.00001 * (zero_based_job_id + 1)
 seconds to each duration. This separates otherwise simultaneous completions:
